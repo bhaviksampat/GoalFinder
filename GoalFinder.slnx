@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GoalFinder.Api/GoalFinder.Api.csproj" />
+    <Project Path="src/GoalFinder.Application/GoalFinder.Application.csproj" />
+    <Project Path="src/GoalFinder.Domain/GoalFinder.Domain.csproj" />
+    <Project Path="src/GoalFinder.Infrastructure/GoalFinder.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GoalFinder.Tests/GoalFinder.Tests.csproj" />
+  </Folder>
+</Solution>

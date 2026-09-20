@@ -1,0 +1,238 @@
+{
+  "quarterTag": "Jul–Sep 2026",
+  "freshnessInfo": "Rates last verified: Jul–Sep 2026 Quarter (Small-savings rates review: 30 Sept 2026)",
+  "rates": [
+    {
+      "instrumentId": "PPF",
+      "ratePercent": 7.1,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Annually",
+      "source": "Ministry of Finance Q2 FY26-27 circular",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "EPF_VPF",
+      "ratePercent": 8.25,
+      "effectiveFrom": "2025-04-01T00:00:00Z",
+      "compounding": "Annually",
+      "source": "EPFO Central Board of Trustees declaration",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "SukanyaSamriddhi",
+      "ratePercent": 8.2,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Annually",
+      "source": "Ministry of Finance Q2 FY26-27 circular",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "NSC_5Yr",
+      "ratePercent": 7.7,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Annually",
+      "source": "Ministry of Finance Q2 FY26-27 circular",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "SCSS",
+      "ratePercent": 8.2,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Quarterly",
+      "source": "Ministry of Finance Q2 FY26-27 circular",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "PostOfficeTD_5Yr",
+      "ratePercent": 7.5,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Annually",
+      "source": "Department of Posts small-savings table",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "PostOfficeMIS",
+      "ratePercent": 7.4,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Monthly",
+      "source": "Department of Posts small-savings table",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "KVP",
+      "ratePercent": 7.5,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "AtMaturity",
+      "source": "Department of Posts (doubles in ~115 months)",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "GSecs_RetailDirect",
+      "ratePercent": 7.15,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Annually",
+      "source": "10-year benchmark sovereign bond yield (RBI Retail Direct)",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "SavingsAccount",
+      "ratePercent": 3.5,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Quarterly",
+      "source": "Major Schedule Commercial Banks avg",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "BankFD",
+      "ratePercent": 7.0,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Quarterly",
+      "source": "Leading Public & Private Sector Banks card rate (1–5 yrs)",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "TaxSaverFD_5Yr",
+      "ratePercent": 6.8,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Quarterly",
+      "source": "Leading Commercial Banks 5-year tax-saving deposit",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "RecurringDeposit",
+      "ratePercent": 6.8,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Quarterly",
+      "source": "Leading Commercial Banks 1–5 yr RD rate",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "LiquidFund",
+      "ratePercent": 6.6,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Money-market liquid mutual fund category 1-yr return",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "DebtMutualFund_Short",
+      "ratePercent": 7.2,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Short-duration / banking & PSU debt fund yield-to-maturity (YTM)",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "CorporateBondFund",
+      "ratePercent": 7.4,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "AAA Corporate bond fund category average YTM",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "BalancedAdvantageFund",
+      "ratePercent": 10.2,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Dynamic asset allocation / BAF category 7-year rolling CAGR",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "AggressiveHybridFund",
+      "ratePercent": 11.2,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Aggressive equity hybrid category 10-year rolling CAGR",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "MultiAssetAllocationFund",
+      "ratePercent": 10.5,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Multi-asset category 7-year rolling CAGR",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "IndexFund_Nifty50",
+      "ratePercent": 11.8,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Nifty 50 Total Return Index 15-year long-run CAGR",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "IndexFund_Nifty500",
+      "ratePercent": 12.0,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Broad market Nifty 500 long-run 15-year CAGR estimate",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "FlexiCapFund",
+      "ratePercent": 12.8,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Flexi-cap equity category 10-year rolling CAGR",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "LargeAndMidCapFund",
+      "ratePercent": 13.2,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Large & Mid Cap category 10-year rolling CAGR",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "ELSS",
+      "ratePercent": 12.8,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Tax-saving mutual fund 10-year category average",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "MidCapFund",
+      "ratePercent": 14.5,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Mid Cap equity category 10-year rolling CAGR estimate",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "SmallCapFund",
+      "ratePercent": 16.0,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Small Cap equity category 10-year rolling CAGR estimate",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "GoldETF",
+      "ratePercent": 9.0,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Long-run conservative gold CAGR (avoiding rally extrapolation)",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "GoldMutualFund",
+      "ratePercent": 8.8,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "None",
+      "source": "Gold FoF reflecting TER difference",
+      "quarterTag": "Jul–Sep 2026"
+    },
+    {
+      "instrumentId": "REITs_InvITs",
+      "ratePercent": 8.0,
+      "effectiveFrom": "2026-07-01T00:00:00Z",
+      "compounding": "Quarterly",
+      "source": "Blended distribution yield (6.5%) + modest capital appreciation",
+      "quarterTag": "Jul–Sep 2026"
+    }
+  ]
+}
