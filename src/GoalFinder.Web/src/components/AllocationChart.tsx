@@ -27,12 +27,12 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({ recommendation
   let accumulatedOffset = 0;
 
   return (
-    <div className="bg-slate-900/80 p-5 rounded-2xl border border-slate-700/80 flex flex-col items-center gap-4">
+    <div className="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col items-center gap-4 shadow-xs dark:shadow-none">
       <div className="w-full flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
           Monthly SIP Portfolio Split
         </h3>
-        <span className="text-xs font-semibold text-emerald-400">
+        <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
           {recommendations.length} Selected Instruments
         </span>
       </div>
@@ -45,8 +45,9 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({ recommendation
             cy={size / 2}
             r={radius}
             fill="transparent"
-            stroke="#1e293b"
+            stroke="currentColor"
             strokeWidth={strokeWidth}
+            className="text-slate-100 dark:text-slate-800"
           />
           {/* Slices */}
           {recommendations.map((rec, index) => {
@@ -74,14 +75,14 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({ recommendation
 
         {/* Donut Center text */}
         <div className="absolute text-center flex flex-col items-center">
-          <span className="text-[10px] uppercase font-bold text-slate-400">Total Monthly SIP</span>
-          <span className="text-lg font-extrabold text-white tracking-tight">{formatINR(totalSip)}</span>
-          <span className="text-[10px] text-emerald-400 font-semibold">100% Allocated</span>
+          <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Total Monthly SIP</span>
+          <span className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">{formatINR(totalSip)}</span>
+          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">100% Allocated</span>
         </div>
       </div>
 
       {/* Progress Bar representation */}
-      <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden flex shadow-inner">
+      <div className="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex shadow-inner">
         {recommendations.map((rec, index) => (
           <div
             key={rec.instrument.id}
@@ -98,7 +99,7 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({ recommendation
       {/* Legends */}
       <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
         {recommendations.map((rec, index) => (
-          <div key={rec.instrument.id} className="flex items-center justify-between text-slate-300">
+          <div key={rec.instrument.id} className="flex items-center justify-between text-slate-700 dark:text-slate-300">
             <div className="flex items-center gap-2 truncate pr-2">
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -107,8 +108,8 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({ recommendation
               <span className="truncate text-[11px] font-medium">{rec.instrument.name}</span>
             </div>
             <div className="text-right shrink-0">
-              <span className="font-bold text-white text-xs">{formatINR(rec.monthlySipAmount)}</span>
-              <span className="text-[10px] text-slate-400 ml-1">({rec.allocationPercent}%)</span>
+              <span className="font-bold text-slate-900 dark:text-white text-xs">{formatINR(rec.monthlySipAmount)}</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 ml-1">({rec.allocationPercent}%)</span>
             </div>
           </div>
         ))}

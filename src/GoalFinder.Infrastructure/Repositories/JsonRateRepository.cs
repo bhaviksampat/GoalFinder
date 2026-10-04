@@ -185,37 +185,99 @@ public class JsonRateRepository : IRateRepository
                 };
             }
 
-            // Persist back to file if possible
-            try
-            {
-                var model = new RatesConfigFileModel
-                {
-                    QuarterTag = _quarterTag,
-                    FreshnessInfo = _freshnessInfo,
-                    Rates = _rates.Values.Select(r => new EffectiveRateDto
-                    {
-                        InstrumentId = r.InstrumentId.ToString(),
-                        RatePercent = r.RatePercent,
-                        EffectiveFrom = r.EffectiveFrom,
-                        EffectiveTo = r.EffectiveTo,
-                        Compounding = r.Compounding.ToString(),
-                        Source = r.Source,
-                        QuarterTag = r.QuarterTag
-                    }).ToList()
-                };
-
-                string dir = Path.GetDirectoryName(_configFilePath)!;
-                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-
-                string json = JsonSerializer.Serialize(model, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(_configFilePath, json);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to persist updated rate to {Path}", _configFilePath);
-            }
+            PersistToFileLocked();
         }
 
         return Task.CompletedTask;
+    }
+
+    public Task SaveConfigurationAsync(
+        string quarterTag,
+        string freshnessInfo,
+        IReadOnlyList<GoalFinder.Application.DTOs.RateItemUpdateDto> rateUpdates,
+        CancellationToken ct = default)
+    {
+        lock (_lock)
+        {
+            if (!string.IsNullOrWhiteSpace(quarterTag))
+                _quarterTag = quarterTag;
+
+            if (!string.IsNullOrWhiteSpace(freshnessInfo))
+                _freshnessInfo = freshnessInfo;
+
+            foreach (var update in rateUpdates)
+            {
+                if (_rates.TryGetValue(update.InstrumentId, out var existing))
+                {
+                    existing.RatePercent = update.RatePercent;
+                    existing.Compounding = update.Compounding;
+                    if (!string.IsNullOrWhiteSpace(update.Source))
+                        existing.Source = update.Source;
+                    existing.QuarterTag = _quarterTag;
+                }
+                else
+                {
+                    _rates[update.InstrumentId] = new EffectiveRate
+                    {
+                        InstrumentId = update.InstrumentId,
+                        RatePercent = update.RatePercent,
+                        Compounding = update.Compounding,
+                        Source = update.Source,
+                        QuarterTag = _quarterTag
+                    };
+                }
+            }
+
+            PersistToFileLocked();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task ResetToDefaultsAsync(CancellationToken ct = default)
+    {
+        lock (_lock)
+        {
+            _quarterTag = "Jul–Sep 2026";
+            _freshnessInfo = "Rates last verified: Jul–Sep 2026 Quarter (Small-savings rates review: 30 Sept 2026)";
+            _rates.Clear();
+            PopulateDefaultRates();
+            PersistToFileLocked();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void PersistToFileLocked()
+    {
+        try
+        {
+            var model = new RatesConfigFileModel
+            {
+                QuarterTag = _quarterTag,
+                FreshnessInfo = _freshnessInfo,
+                Rates = _rates.Values.Select(r => new EffectiveRateDto
+                {
+                    InstrumentId = r.InstrumentId.ToString(),
+                    RatePercent = r.RatePercent,
+                    EffectiveFrom = r.EffectiveFrom,
+                    EffectiveTo = r.EffectiveTo,
+                    Compounding = r.Compounding.ToString(),
+                    Source = r.Source,
+                    QuarterTag = r.QuarterTag
+                }).ToList()
+            };
+
+            string dir = Path.GetDirectoryName(_configFilePath)!;
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+            string json = JsonSerializer.Serialize(model, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(_configFilePath, json);
+            _logger.LogInformation("Successfully persisted rate configuration to {Path}", _configFilePath);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to persist rate configuration to {Path}", _configFilePath);
+        }
     }
 }

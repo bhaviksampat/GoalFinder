@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import type { GoalContext, GoalPreset, GoalType, RiskMode } from '../types';
+import type { GoalContext, GoalPreset, GoalType, RiskMode, ScenarioResult } from '../types';
 import { formatLakhsCrores, monthsToYearsLabel } from '../utils/formatters';
-import { Target, Clock, Sparkles, Shield, Scale, TrendingUp, Layers } from 'lucide-react';
+import { Target, Clock, Sparkles, Shield, Scale, TrendingUp, Layers, Wand2 } from 'lucide-react';
+import { SmartHorizonPanel } from './SmartHorizonPanel';
+
 
 interface GoalInputFormProps {
   presets: GoalPreset[];
@@ -18,7 +20,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
   onSubmit,
   isLoading,
 }) => {
-  const [horizonMode, setHorizonMode] = useState<'duration' | 'date'>('duration');
+  const [horizonMode, setHorizonMode] = useState<'duration' | 'date' | 'smart'>('duration');
   const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
   const [customEquityMode, setCustomEquityMode] = useState<boolean>(context.desiredEquityPercent !== undefined);
 
@@ -26,6 +28,17 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
   const isEmergency = context.goalType === 'EmergencyFund';
   const isBalancedAllowed = context.horizonMonths >= 36 && !isEmergency; // 3+ years
   const isGrowthAllowed = context.horizonMonths >= 60 && !isEmergency;   // 5+ years
+
+  const handleSelectScenario = (sc: ScenarioResult) => {
+    onChange({
+      ...context,
+      horizonMonths: sc.horizonMonths,
+      riskMode: sc.riskMode,
+      inferredScenario: sc.scenarioKey,
+      desiredEquityPercent: undefined,
+    });
+    setHorizonMode('duration');
+  };
 
   const handleGoalChange = (newType: GoalType) => {
     const selected = presets.find((p) => p.type === newType);
@@ -48,8 +61,10 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
       riskMode: nextMode,
       hasDaughterUnder10: newType === 'ChildEducationMarriage' ? context.hasDaughterUnder10 : false,
       desiredEquityPercent: isEmerg ? 0 : context.desiredEquityPercent,
+      inferredScenario: undefined,
     });
   };
+
 
   const handleAmountAdd = (addLakhs: number) => {
     const current = context.targetAmount || 0;
@@ -105,11 +120,11 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
         e.preventDefault();
         onSubmit();
       }}
-      className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl space-y-6"
+      className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-md dark:shadow-xl space-y-6"
     >
       {/* 1. Goal Selection */}
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
           1. Select Financial Goal
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
@@ -122,14 +137,14 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                 onClick={() => handleGoalChange(preset.type)}
                 className={`text-left p-3 rounded-xl border transition-all text-sm flex flex-col justify-between cursor-pointer ${
                   isSelected
-                    ? 'bg-emerald-950/60 border-emerald-500 text-white shadow-md shadow-emerald-950/50'
-                    : 'bg-slate-900/60 border-slate-700/60 text-slate-300 hover:border-slate-600 hover:bg-slate-800/60'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-900 dark:text-white shadow-md shadow-emerald-500/10 dark:shadow-emerald-950/50'
+                    : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                 }`}
               >
                 <div className="font-semibold text-xs leading-snug">{preset.title}</div>
-                <div className="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between">
                   <span>{monthsToYearsLabel(preset.defaultHorizonMonths)}</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                     {preset.liquidityNeed}
                   </span>
                 </div>
@@ -138,8 +153,8 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
           })}
         </div>
         {currentPreset && (
-          <p className="text-xs text-slate-400 mt-2 flex items-start gap-1.5">
-            <span className="text-emerald-400 font-medium">Goal Guidance:</span>
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 flex items-start gap-1.5">
+            <span className="text-emerald-600 dark:text-emerald-400 font-medium">Goal Guidance:</span>
             {currentPreset.notes}
           </p>
         )}
@@ -148,11 +163,11 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
       {/* 2. Target Amount */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Target className="w-3.5 h-3.5 text-emerald-400" />
+          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+            <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             2. Target Corpus Amount
           </label>
-          <span className="text-sm font-bold text-emerald-400">
+          <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
             {formatLakhsCrores(context.targetAmount)}
           </span>
         </div>
@@ -172,7 +187,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                 targetAmount: Math.max(0, parseFloat(e.target.value) || 0),
               })
             }
-            className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white font-semibold text-base focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
+            className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold text-base focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
             placeholder="e.g. 25,00,000"
             required
           />
@@ -180,7 +195,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
 
         {/* Quick Amount Chips */}
         <div className="flex flex-wrap items-center gap-1.5 mt-2">
-          <span className="text-[11px] text-slate-400 mr-1">Quick add:</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mr-1">Quick add:</span>
           {[
             { label: '+₹5 Lakhs', val: 5 },
             { label: '+₹10 Lakhs', val: 10 },
@@ -192,7 +207,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
               key={chip.label}
               type="button"
               onClick={() => handleAmountAdd(chip.val)}
-              className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition-colors cursor-pointer"
+              className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
             >
               {chip.label}
             </button>
@@ -200,7 +215,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
           <button
             type="button"
             onClick={() => onChange({ ...context, targetAmount: 2500000 })}
-            className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/50 hover:bg-slate-700 border border-slate-700 text-slate-400 transition-colors ml-auto cursor-pointer"
+            className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 transition-colors ml-auto cursor-pointer"
           >
             Reset ₹25L
           </button>
@@ -209,17 +224,19 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
 
       {/* 3. Horizon Selection */}
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-teal-400" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2">
+          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
             3. Time Horizon
           </label>
-          <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700 text-xs">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
             <button
               type="button"
               onClick={() => setHorizonMode('duration')}
               className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                horizonMode === 'duration' ? 'bg-slate-800 text-white font-semibold' : 'text-slate-400'
+                horizonMode === 'duration'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Duration
@@ -228,21 +245,48 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
               type="button"
               onClick={() => setHorizonMode('date')}
               className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                horizonMode === 'date' ? 'bg-slate-800 text-white font-semibold' : 'text-slate-400'
+                horizonMode === 'date'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Target Date
             </button>
+            <button
+              type="button"
+              onClick={() => setHorizonMode('smart')}
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
+                horizonMode === 'smart'
+                  ? 'bg-teal-100 dark:bg-teal-900/80 text-teal-800 dark:text-teal-200 border border-teal-400 dark:border-teal-600 font-semibold'
+                  : 'text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300'
+              }`}
+            >
+              <Wand2 className="w-3 h-3" />
+              <span>Help me decide</span>
+            </button>
           </div>
         </div>
 
-        {horizonMode === 'duration' ? (
-          <div className="space-y-2 bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/60">
+        {horizonMode === 'smart' ? (
+          <SmartHorizonPanel
+            context={context}
+            onSelectScenario={handleSelectScenario}
+            onClose={() => setHorizonMode('duration')}
+          />
+        ) : horizonMode === 'duration' ? (
+          <div className="space-y-2 bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/60">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-300 font-medium">
-                {monthsToYearsLabel(context.horizonMonths)}
-              </span>
-              <span className="text-xs text-slate-400">
+              <div className="flex items-center gap-2">
+                <span className="text-slate-800 dark:text-slate-300 font-medium">
+                  {monthsToYearsLabel(context.horizonMonths)}
+                </span>
+                {context.inferredScenario && (
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300 dark:border-teal-800 font-semibold">
+                    Inferred: {context.inferredScenario} plan
+                  </span>
+                )}
+              </div>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 {context.horizonMonths} total months
               </span>
             </div>
@@ -262,11 +306,12 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                   ...context,
                   horizonMonths: m,
                   riskMode: nextMode,
+                  inferredScenario: undefined,
                 });
               }}
-              className="w-full accent-emerald-500 h-2 bg-slate-700 rounded-lg cursor-pointer"
+              className="w-full accent-emerald-500 h-2 bg-slate-300 dark:bg-slate-700 rounded-lg cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-slate-400">
+            <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400">
               <span>3 mos (Emergency)</span>
               <span>3 yrs (Balanced Unlocks)</span>
               <span>5 yrs (Growth Unlocks)</span>
@@ -275,8 +320,8 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             </div>
           </div>
         ) : (
-          <div className="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/60 space-y-2">
-            <label className="text-xs text-slate-300 block">
+          <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/60 space-y-2">
+            <label className="text-xs text-slate-700 dark:text-slate-300 block">
               Choose target milestone date (e.g., child turns 18, wedding date):
             </label>
             <div className="flex items-center gap-3">
@@ -285,9 +330,9 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                 min={new Date().toISOString().slice(0, 7)}
                 value={context.targetDate || ''}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-emerald-500 focus:outline-none"
+                className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-emerald-500 focus:outline-none"
               />
-              <span className="text-xs text-emerald-400 font-semibold">
+              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
                 = {monthsToYearsLabel(context.horizonMonths)}
               </span>
             </div>
@@ -295,11 +340,12 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
         )}
       </div>
 
+
       {/* 4. Risk & Mutual Fund Equity Mode */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-emerald-400" />
+          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             4. Risk & Equity Allocation Profile
           </label>
           <button
@@ -314,7 +360,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                 onChange({ ...context, desiredEquityPercent: current });
               }
             }}
-            className="text-[11px] text-teal-400 hover:text-teal-300 underline font-medium cursor-pointer"
+            className="text-[11px] text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 underline font-medium cursor-pointer"
           >
             {customEquityMode ? 'Use Preset Mode' : 'Customize Equity %'}
           </button>
@@ -328,21 +374,21 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             onClick={() => handleRiskModeChange('Safe')}
             className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
               context.riskMode === 'Safe'
-                ? 'bg-emerald-950/70 border-emerald-500 text-white shadow-md shadow-emerald-950/50'
-                : 'bg-slate-900/60 border-slate-700/80 text-slate-300 hover:border-slate-600'
+                ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-500 text-slate-900 dark:text-white shadow-md shadow-emerald-500/10 dark:shadow-emerald-950/50'
+                : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
             }`}
           >
             <div>
               <div className="flex items-center justify-between">
                 <span className="font-bold text-xs flex items-center gap-1">
-                  <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                  <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   Safe (0% Equity)
                 </span>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-700">
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 font-semibold">
                   Capital Safety
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-snug">
                 100% sovereign small-savings (PPF, SSY, SCSS), bank FDs & short debt. Zero equity drawdowns.
               </p>
             </div>
@@ -357,29 +403,29 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             }}
             className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between ${
               context.riskMode === 'Balanced'
-                ? 'bg-emerald-950/70 border-emerald-500 text-white shadow-md shadow-emerald-950/50 cursor-pointer'
+                ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-500 text-slate-900 dark:text-white shadow-md shadow-emerald-500/10 dark:shadow-emerald-950/50 cursor-pointer'
                 : isBalancedAllowed
-                ? 'bg-slate-900/60 border-slate-700/80 text-slate-300 hover:border-slate-600 cursor-pointer'
-                : 'bg-slate-900/30 border-slate-800 text-slate-500 cursor-not-allowed opacity-75'
+                ? 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer'
+                : 'bg-slate-100 dark:bg-slate-900/30 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-60'
             }`}
           >
             <div>
               <div className="flex items-center justify-between">
                 <span className="font-bold text-xs flex items-center gap-1">
-                  <Scale className="w-3.5 h-3.5 text-cyan-400" />
+                  <Scale className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                   Balanced (30–50%)
                 </span>
                 <span
-                  className={`text-[9px] px-1.5 py-0.5 rounded border ${
+                  className={`text-[9px] px-1.5 py-0.5 rounded border font-semibold ${
                     isBalancedAllowed
-                      ? 'bg-cyan-950/80 text-cyan-300 border-cyan-800'
-                      : 'bg-slate-800 text-slate-500 border-slate-700'
+                      ? 'bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-300 border-cyan-300 dark:border-cyan-800'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700'
                   }`}
                 >
                   {isBalancedAllowed ? '3+ Yrs' : '< 3 Yrs'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-snug">
                 Unlocks <strong>Balanced Advantage (BAF)</strong>, Aggressive Hybrid & Nifty 50 Index for lower drawdown.
               </p>
             </div>
@@ -394,29 +440,29 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             }}
             className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between ${
               context.riskMode === 'Growth' || context.riskMode === 'SafePlusGrowth'
-                ? 'bg-emerald-950/70 border-emerald-500 text-white shadow-md shadow-emerald-950/50 cursor-pointer'
+                ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-500 text-slate-900 dark:text-white shadow-md shadow-emerald-500/10 dark:shadow-emerald-950/50 cursor-pointer'
                 : isGrowthAllowed
-                ? 'bg-slate-900/60 border-slate-700/80 text-slate-300 hover:border-slate-600 cursor-pointer'
-                : 'bg-slate-900/30 border-slate-800 text-slate-500 cursor-not-allowed opacity-75'
+                ? 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer'
+                : 'bg-slate-100 dark:bg-slate-900/30 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-60'
             }`}
           >
             <div>
               <div className="flex items-center justify-between">
                 <span className="font-bold text-xs flex items-center gap-1">
-                  <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+                  <TrendingUp className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   Growth (50–75%)
                 </span>
                 <span
-                  className={`text-[9px] px-1.5 py-0.5 rounded border ${
+                  className={`text-[9px] px-1.5 py-0.5 rounded border font-semibold ${
                     isGrowthAllowed
-                      ? 'bg-amber-950/80 text-amber-300 border-amber-800'
-                      : 'bg-slate-800 text-slate-500 border-slate-700'
+                      ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700'
                   }`}
                 >
                   {isGrowthAllowed ? '5+ Yrs' : '< 5 Yrs'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-snug">
                 Multi-fund equity: <strong>Flexi-Cap, Mid-Cap, Small-Cap, Index & ELSS</strong> with sovereign anchors.
               </p>
             </div>
@@ -425,13 +471,13 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
 
         {/* Custom Equity Slider (If activated) */}
         {customEquityMode && !isEmergency && (
-          <div className="bg-slate-900/90 p-3.5 rounded-xl border border-teal-500/40 space-y-2">
+          <div className="bg-slate-50 dark:bg-slate-900/90 p-3.5 rounded-xl border border-teal-500/40 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-teal-400" />
+              <span className="text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                 Target Equity Mutual Fund Exposure:
               </span>
-              <span className="font-bold text-teal-300 text-sm">
+              <span className="font-bold text-teal-600 dark:text-teal-300 text-sm">
                 {context.desiredEquityPercent ?? 50}%
               </span>
             </div>
@@ -442,9 +488,9 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
               step={5}
               value={context.desiredEquityPercent ?? 50}
               onChange={(e) => handleCustomEquityChange(parseInt(e.target.value, 10))}
-              className="w-full accent-teal-400 h-2 bg-slate-700 rounded-lg cursor-pointer"
+              className="w-full accent-teal-500 dark:accent-teal-400 h-2 bg-slate-300 dark:bg-slate-700 rounded-lg cursor-pointer"
             />
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
+            <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
               <span>0% (100% Safe Debt)</span>
               <span>25% (Conservative)</span>
               <span>50% (Balanced)</span>
@@ -454,10 +500,10 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
         )}
 
         {/* Mutual Fund Category Badges preview */}
-        <div className="p-2.5 rounded-xl bg-slate-900/50 border border-slate-700/50 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
-          <span className="font-semibold text-slate-300">Supported Mutual Fund Categories:</span>
+        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/50 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+          <span className="font-semibold text-slate-700 dark:text-slate-300">Supported Mutual Fund Categories:</span>
           {['Nifty 50 Index', 'Nifty 500 Index', 'Flexi-Cap', 'Large & Mid-Cap', 'Mid-Cap', 'Small-Cap', 'Balanced Advantage (BAF)', 'Aggressive Hybrid', 'ELSS (80C)'].map((cat) => (
-            <span key={cat} className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
+            <span key={cat} className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
               {cat}
             </span>
           ))}
@@ -465,26 +511,26 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
       </div>
 
       {/* 5. Tax Regime & Slab Context */}
-      <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-700/70 space-y-4">
+      <div className="bg-slate-50 dark:bg-slate-900/70 p-4 rounded-xl border border-slate-200 dark:border-slate-700/70 space-y-4">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+          <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
             5. Tax Regime & Income Slab
           </label>
-          <span className="text-[11px] text-slate-400">Budget 2025/2026 Rules</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Budget 2025/2026 Rules</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Regime Toggle */}
           <div>
-            <span className="text-xs text-slate-300 block mb-1.5 font-medium">Income Tax Regime:</span>
+            <span className="text-xs text-slate-700 dark:text-slate-300 block mb-1.5 font-medium">Income Tax Regime:</span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onChange({ ...context, taxRegime: 'New' })}
                 className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                   context.taxRegime === 'New'
-                    ? 'bg-emerald-900/70 border-emerald-500 text-white'
-                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
+                    ? 'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-900/70 dark:border-emerald-500'
+                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 New Regime (Default)
@@ -494,14 +540,14 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                 onClick={() => onChange({ ...context, taxRegime: 'Old' })}
                 className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                   context.taxRegime === 'Old'
-                    ? 'bg-emerald-900/70 border-emerald-500 text-white'
-                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
+                    ? 'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-900/70 dark:border-emerald-500'
+                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 Old Regime (80C)
               </button>
             </div>
-            <p className="text-[11px] text-slate-400 mt-1.5 leading-snug">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
               {context.taxRegime === 'New'
                 ? 'Sec 87A rebate makes income up to ₹12.75L salaried tax-free. Equity LTCG taxed at 12.5% above ₹1.25L exemption.'
                 : 'Sec 80C deduction applies up to ₹1.5L/yr (PPF, SSY, ELSS Mutual Funds, 5-yr FD).'}
@@ -510,7 +556,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
 
           {/* Tax Slab Selector */}
           <div>
-            <span className="text-xs text-slate-300 block mb-1.5 font-medium">Your Top Marginal Slab:</span>
+            <span className="text-xs text-slate-700 dark:text-slate-300 block mb-1.5 font-medium">Your Top Marginal Slab:</span>
             <select
               value={context.userTaxSlabPercent}
               onChange={(e) =>
@@ -519,7 +565,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                   userTaxSlabPercent: parseFloat(e.target.value) || 0,
                 })
               }
-              className="w-full py-2 px-3 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs font-medium focus:border-emerald-500 focus:outline-none"
+              className="w-full py-2 px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-medium focus:border-emerald-500 focus:outline-none"
             >
               <option value={0}>0% (Income below taxable threshold)</option>
               <option value={5}>5% Slab (₹3L–₹6L Old / Lower Bracket)</option>
@@ -529,7 +575,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
               <option value={25}>25% Slab (₹20L–₹24L New Regime)</option>
               <option value={30}>30% Slab (Above ₹24L New / Above ₹10L Old)</option>
             </select>
-            <p className="text-[11px] text-slate-400 mt-1.5 leading-snug">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
               Calculates accurate post-tax yield on slab-taxed instruments (FD, RD, Debt MFs, NSC).
             </p>
           </div>
@@ -539,7 +585,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
       {/* Goal Specific Inputs & Optional Lump Sum */}
       <div className="space-y-3">
         {context.goalType === 'ChildEducationMarriage' && (
-          <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-800/60 flex items-start gap-3">
+          <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
             <input
               type="checkbox"
               id="daughterCheck"
@@ -550,10 +596,10 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                   hasDaughterUnder10: e.target.checked,
                 })
               }
-              className="mt-1 h-4 w-4 rounded accent-amber-500 bg-slate-900 border-slate-700 cursor-pointer"
+              className="mt-1 h-4 w-4 rounded accent-amber-500 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 cursor-pointer"
             />
-            <label htmlFor="daughterCheck" className="text-xs text-slate-200 cursor-pointer">
-              <strong className="text-amber-300 block">Goal is for a Daughter under 10 years old?</strong>
+            <label htmlFor="daughterCheck" className="text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
+              <strong className="text-amber-800 dark:text-amber-300 block">Goal is for a Daughter under 10 years old?</strong>
               Unlocks <strong>Sukanya Samriddhi Yojana (SSY)</strong> — sovereign 8.2% p.a. guaranteed return with 100% EEE tax-free status.
             </label>
           </div>
@@ -563,15 +609,15 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
           <button
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="text-xs text-slate-400 hover:text-slate-200 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="text-xs text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <span>{showAdvanced ? '− Hide' : '+ Show'} Optional Inputs (Existing Savings, Senior Citizen)</span>
           </button>
 
           {showAdvanced && (
-            <div className="mt-3 p-3.5 rounded-xl bg-slate-900/60 border border-slate-700/60 space-y-3">
+            <div className="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 space-y-3">
               <div>
-                <label className="text-xs text-slate-300 block mb-1">
+                <label className="text-xs text-slate-700 dark:text-slate-300 block mb-1">
                   Existing Savings Earmarked (Lump-Sum Offset):
                 </label>
                 <div className="relative">
@@ -587,32 +633,32 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                         currentSavings: Math.max(0, parseFloat(e.target.value) || 0),
                       })
                     }
-                    className="w-full pl-7 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs focus:border-emerald-500 focus:outline-none"
+                    className="w-full pl-7 pr-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:border-emerald-500 focus:outline-none"
                     placeholder="e.g. 5,00,000"
                   />
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                   This lump sum will grow with compound interest and automatically reduce your monthly SIP requirement.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
-                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={context.isSeniorCitizen}
                     onChange={(e) => onChange({ ...context, isSeniorCitizen: e.target.checked })}
-                    className="h-3.5 w-3.5 rounded accent-emerald-500 bg-slate-900 border-slate-700"
+                    className="h-3.5 w-3.5 rounded accent-emerald-500 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"
                   />
                   <span>Senior Citizen (Age 60+) — Unlocks SCSS (8.2%)</span>
                 </label>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={context.isSalaried}
                     onChange={(e) => onChange({ ...context, isSalaried: e.target.checked })}
-                    className="h-3.5 w-3.5 rounded accent-emerald-500 bg-slate-900 border-slate-700"
+                    className="h-3.5 w-3.5 rounded accent-emerald-500 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"
                   />
                   <span>Salaried Employee (EPF / VPF Eligible)</span>
                 </label>

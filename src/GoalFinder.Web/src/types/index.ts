@@ -98,7 +98,9 @@ export interface GoalContext {
   childCurrentAge?: number;
   isSeniorCitizen: boolean;
   isSalaried: boolean;
+  inferredScenario?: 'conservative' | 'recommended' | 'relaxed';
 }
+
 
 export interface RecommendationResult {
   goal: GoalContext;
@@ -137,3 +139,50 @@ export interface RatesResponse {
   freshnessInfo: string;
   rates: RateItemDto[];
 }
+
+export interface RateItemUpdate {
+  instrumentId: string;
+  ratePercent: number;
+  compounding: string;
+  source: string;
+}
+
+export interface SaveRatesConfigurationRequest {
+  quarterTag: string;
+  freshnessInfo: string;
+  rates: RateItemUpdate[];
+}
+
+export interface ScenarioRequest {
+  goalType: GoalType;
+  targetAmount: number;
+  taxRegime: TaxRegime;
+  userTaxSlabPercent: number;
+  currentSavings?: number;
+  hasDaughterUnder10?: boolean;
+  childCurrentAge?: number;
+  isSeniorCitizen?: boolean;
+  isSalaried?: boolean;
+}
+
+export interface ScenarioResult {
+  scenarioKey: 'conservative' | 'recommended' | 'relaxed';
+  label: string;
+  description: string;
+  horizonMonths: number;
+  riskMode: RiskMode;
+  requiredMonthlySip: number;
+  blendedAnnualReturn: number;
+  blendedPostTaxReturn: number;
+  totalEquityPercent: number;
+  totalDebtPercent: number;
+  topInstruments: string[];
+}
+
+export interface ScenarioComparisonResponse {
+  scenarios: ScenarioResult[];
+  inferredGoalGuidance: string;
+  targetAmount: number;
+  goalType: GoalType;
+}
+

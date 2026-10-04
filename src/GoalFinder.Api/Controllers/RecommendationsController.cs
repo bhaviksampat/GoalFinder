@@ -41,4 +41,14 @@ public class RecommendationsController : ControllerBase
         var result = await _recommendationService.GetRecommendationsAsync(context, ct);
         return Ok(result);
     }
+
+    [HttpPost("scenarios")]
+    public async Task<ActionResult<ScenarioComparisonResponseDto>> GetScenarios(
+        [FromBody] ScenarioRequestDto request,
+        CancellationToken ct)
+    {
+        var result = await _recommendationService.GetHorizonScenariosAsync(request, ct);
+        return Ok(result);
+    }
 }
+

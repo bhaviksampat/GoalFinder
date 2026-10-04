@@ -1,3 +1,4 @@
+using GoalFinder.Application.DTOs;
 using GoalFinder.Domain.Entities;
 using GoalFinder.Domain.Enums;
 using GoalFinder.Domain.Models;
@@ -12,10 +13,14 @@ public interface IRateRepository
     Task<string> GetQuarterTagAsync(CancellationToken ct = default);
     Task<string> GetFreshnessInfoAsync(CancellationToken ct = default);
     Task UpdateRateAsync(InstrumentId instrumentId, decimal newRatePercent, CancellationToken ct = default);
+    Task SaveConfigurationAsync(string quarterTag, string freshnessInfo, IReadOnlyList<RateItemUpdateDto> rateUpdates, CancellationToken ct = default);
+    Task ResetToDefaultsAsync(CancellationToken ct = default);
 }
 
 public interface IRecommendationService
 {
     Task<RecommendationResult> GetRecommendationsAsync(GoalContext context, CancellationToken ct = default);
     Task<IReadOnlyList<GoalPreset>> GetPresetsAsync(CancellationToken ct = default);
+    Task<ScenarioComparisonResponseDto> GetHorizonScenariosAsync(ScenarioRequestDto request, CancellationToken ct = default);
 }
+

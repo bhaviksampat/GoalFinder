@@ -63,4 +63,20 @@ public class RatesController : ControllerBase
         await _rateRepository.UpdateRateAsync(request.InstrumentId, request.NewRatePercent, ct);
         return Ok(new { success = true, instrumentId = request.InstrumentId.ToString(), newRate = request.NewRatePercent });
     }
+
+    [HttpPost("save")]
+    public async Task<ActionResult> SaveConfiguration(
+        [FromBody] SaveRatesConfigurationRequestDto request,
+        CancellationToken ct)
+    {
+        await _rateRepository.SaveConfigurationAsync(request.QuarterTag, request.FreshnessInfo, request.Rates, ct);
+        return Ok(new { success = true, message = "Rate configuration saved successfully." });
+    }
+
+    [HttpPost("reset")]
+    public async Task<ActionResult> ResetToDefaults(CancellationToken ct)
+    {
+        await _rateRepository.ResetToDefaultsAsync(ct);
+        return Ok(new { success = true, message = "Reset to official seed rates successfully." });
+    }
 }

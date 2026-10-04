@@ -2,7 +2,9 @@ import React from 'react';
 import type { InstrumentRecommendation, RecommendationResult } from '../types';
 import { formatINR, formatLakhsCrores, monthsToYearsLabel } from '../utils/formatters';
 import { AllocationChart } from './AllocationChart';
-import { TrendingUp, ShieldCheck, HelpCircle, CheckCircle2, PieChart, Sparkles } from 'lucide-react';
+import { PdfExportGuide } from './PdfExportGuide';
+import { generatePortfolioPdf } from '../utils/pdfGenerator';
+import { TrendingUp, ShieldCheck, HelpCircle, CheckCircle2, PieChart, Sparkles, Download } from 'lucide-react';
 
 interface ResultsViewProps {
   result: RecommendationResult;
@@ -46,26 +48,44 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
   const getCategoryBadgeColor = (category: string) => {
     switch (category) {
       case 'EquityGrowth':
-        return 'bg-blue-950 text-blue-300 border-blue-800';
+        return 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800';
       case 'EquityMidSmallCap':
-        return 'bg-amber-950 text-amber-300 border-amber-800';
+        return 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800';
       case 'HybridFunds':
-        return 'bg-teal-950 text-teal-300 border-teal-800';
+        return 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800';
       case 'DebtMutualFunds':
-        return 'bg-cyan-950 text-cyan-300 border-cyan-800';
+        return 'bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800';
       case 'GovernmentSavings':
-        return 'bg-emerald-950 text-emerald-300 border-emerald-800';
+        return 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
       case 'BankDeposits':
-        return 'bg-slate-800 text-slate-300 border-slate-700';
+        return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
       default:
-        return 'bg-purple-950 text-purple-300 border-purple-800';
+        return 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800';
     }
   };
 
   return (
     <div className="space-y-6 animate-fadeIn">
+      {/* Inferred Scenario Banner */}
+      {result.goal.inferredScenario && (
+        <div className="bg-teal-950/50 border border-teal-500/40 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-teal-200">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-teal-400 shrink-0" />
+            <span>
+              <strong>Smart Horizon Applied:</strong> Using the{' '}
+              <span className="capitalize font-semibold text-white">{result.goal.inferredScenario} plan</span> (
+              {monthsToYearsLabel(horizonMonths)}) automatically inferred for your goal.
+            </span>
+          </div>
+          <span className="text-[10px] text-teal-300/80 font-medium self-end sm:self-auto">
+            Adjust timeline anytime in form
+          </span>
+        </div>
+      )}
+
       {/* 1. High-Level Metrics Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+
         {/* Required SIP */}
         <div className="bg-gradient-to-br from-emerald-900/60 to-slate-900/90 border border-emerald-500/40 p-4 rounded-2xl shadow-lg relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
@@ -82,74 +102,74 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
         </div>
 
         {/* Target Corpus */}
-        <div className="bg-slate-800/80 border border-slate-700/80 p-4 rounded-2xl">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+        <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+          <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
             Target Corpus
           </div>
-          <div className="text-xl sm:text-2xl font-black text-white mt-1">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
             {formatLakhsCrores(targetAmount)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             In {monthsToYearsLabel(horizonMonths)}
           </div>
         </div>
 
         {/* Lump Sum Offset if applicable */}
         {currentSavingsLumpSum > 0 ? (
-          <div className="bg-slate-800/80 border border-slate-700/80 p-4 rounded-2xl">
-            <div className="text-[11px] uppercase tracking-wider text-teal-400 font-bold">
+          <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+            <div className="text-[11px] uppercase tracking-wider text-teal-600 dark:text-teal-400 font-bold">
               Lump-Sum Growth Offset
             </div>
-            <div className="text-xl sm:text-2xl font-black text-white mt-1">
+            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
               {formatLakhsCrores(lumpSumFutureValue)}
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
               Grown from {formatLakhsCrores(currentSavingsLumpSum)} savings
             </div>
           </div>
         ) : (
-          <div className="bg-slate-800/80 border border-slate-700/80 p-4 rounded-2xl">
-            <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+          <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+            <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
               Investment Horizon
             </div>
-            <div className="text-xl sm:text-2xl font-black text-white mt-1">
+            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
               {(horizonMonths / 12).toFixed(1)} Years
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
               {horizonMonths} monthly contributions
             </div>
           </div>
         )}
 
         {/* Blended Return */}
-        <div className="bg-slate-800/80 border border-slate-700/80 p-4 rounded-2xl">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+          <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold flex items-center gap-1">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             Blended Portfolio Return
           </div>
-          <div className="text-xl sm:text-2xl font-black text-white mt-1">
-            ~{blendedAnnualReturn.toFixed(1)}% <span className="text-xs text-slate-400 font-normal">p.a.</span>
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+            ~{blendedAnnualReturn.toFixed(1)}% <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">p.a.</span>
           </div>
-          <div className="text-[11px] text-emerald-400 mt-1 font-semibold">
+          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">
             Post-Tax: ~{blendedPostTaxReturn.toFixed(1)}% effective
           </div>
         </div>
       </div>
 
       {/* Asset Allocation Split Banner */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-700/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs dark:shadow-md">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-400 flex items-center justify-center">
             <PieChart className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-xs font-bold text-white flex items-center gap-2">
+            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <span>Asset Allocation Split:</span>
-              <span className="text-teal-300 font-extrabold">{totalEquityPercent}% Equity & Hybrids</span>
-              <span className="text-slate-500">|</span>
-              <span className="text-emerald-400 font-extrabold">{totalDebtPercent}% Safe Debt & Govt</span>
+              <span className="text-teal-700 dark:text-teal-300 font-extrabold">{totalEquityPercent}% Equity & Hybrids</span>
+              <span className="text-slate-300 dark:text-slate-500">|</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-extrabold">{totalDebtPercent}% Safe Debt & Govt</span>
             </div>
-            <p className="text-[11px] text-slate-400 m-0">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
               {totalEquityPercent > 0
                 ? 'Blends wealth-building equity mutual funds with capital-guaranteed safety anchors.'
                 : '100% focused on capital preservation and guaranteed fixed income.'}
@@ -176,16 +196,29 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
       {/* 2. Allocation Visual Chart */}
       <AllocationChart recommendations={recommendations} totalSip={requiredMonthlySip} />
 
-      {/* 3. Ranked Instrument Cards */}
+      {/* 3. Export to PDF Guide & Download Banner */}
+      <PdfExportGuide result={result} />
+
+      {/* 4. Ranked Instrument Cards */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             Ranked Recommendations ({recommendations.length} Selected Instruments)
           </h3>
-          <span className="text-xs text-slate-400">
-            Based on {ratesQuarterTag} verified rates
-          </span>
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => generatePortfolioPdf(result)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700 text-xs font-medium transition-colors cursor-pointer"
+              title="Download clean PDF report"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Export PDF</span>
+            </button>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Based on {ratesQuarterTag} verified rates
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5">
@@ -201,8 +234,8 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
                 key={rec.instrument.id}
                 className={`p-4 sm:p-5 rounded-2xl border transition-all ${
                   isRank1
-                    ? 'bg-slate-800/90 border-emerald-500/60 shadow-lg shadow-emerald-950/40'
-                    : 'bg-slate-800/60 border-slate-700/70 hover:border-slate-600'
+                    ? 'bg-emerald-50/70 dark:bg-slate-800/90 border-emerald-500/60 shadow-md shadow-emerald-500/10 dark:shadow-emerald-950/40'
+                    : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600 shadow-xs'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -213,12 +246,12 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
                         className={`text-xs font-black px-2.5 py-0.5 rounded-lg flex items-center gap-1 ${
                           isRank1
                             ? 'bg-emerald-500 text-slate-950'
-                            : 'bg-slate-700 text-slate-200'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
                         }`}
                       >
                         #{rec.rank}
                       </span>
-                      <h4 className="text-base font-bold text-white m-0">
+                      <h4 className="text-base font-bold text-slate-900 dark:text-white m-0">
                         {rec.instrument.name}
                       </h4>
 
@@ -235,12 +268,12 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                           rec.instrument.riskTier === 'Tier0_Guaranteed'
-                            ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                            ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
                             : rec.instrument.riskTier === 'Tier1_Low'
-                            ? 'bg-blue-950 text-blue-300 border-blue-800'
+                            ? 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-800'
                             : rec.instrument.riskTier === 'Tier2_Moderate'
-                            ? 'bg-teal-950 text-teal-300 border-teal-800'
-                            : 'bg-amber-950 text-amber-300 border-amber-800'
+                            ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-800'
+                            : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
                         }`}
                       >
                         {rec.instrument.riskTier === 'Tier0_Guaranteed'
@@ -254,32 +287,32 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
 
                       {/* 80C Badge */}
                       {rec.instrument.isSection80CEligible && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
                           Sec 80C (Old)
                         </span>
                       )}
 
                       {/* Equity Tag */}
                       {isEq && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800 flex items-center gap-1">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800 flex items-center gap-1">
                           <Sparkles className="w-3 h-3" /> Equity Sleeve
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-slate-400 m-0 line-clamp-2">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 m-0 line-clamp-2">
                       {rec.fitHighlight || rec.instrument.description}
                     </p>
                   </div>
 
                   {/* Right Side: Monthly Amount, % and CTA */}
-                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-700/50 shrink-0">
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200 dark:border-slate-700/50 shrink-0">
                     <div className="text-left sm:text-right">
-                      <div className="text-base sm:text-xl font-extrabold text-white">
+                      <div className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white">
                         {formatINR(rec.monthlySipAmount)}
-                        <span className="text-xs font-normal text-slate-400 ml-1">/mo</span>
+                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400 ml-1">/mo</span>
                       </div>
-                      <div className="text-xs text-emerald-400 font-semibold">
+                      <div className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
                         {rec.allocationPercent}% allocation
                       </div>
                     </div>
@@ -287,35 +320,35 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
                     <button
                       type="button"
                       onClick={() => onSelectInstrument(rec)}
-                      className="mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-slate-200 hover:text-white border border-slate-600 transition-colors flex items-center gap-1 cursor-pointer"
+                      className="mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/80 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-600 transition-colors flex items-center gap-1 cursor-pointer"
                     >
-                      <HelpCircle className="w-3.5 h-3.5 text-teal-400" />
+                      <HelpCircle className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                       <span>Why this ranked here</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Sub-details row */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 mt-3 border-t border-slate-700/50 text-[11px] text-slate-300">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 mt-3 border-t border-slate-200 dark:border-slate-700/50 text-[11px] text-slate-600 dark:text-slate-300">
                   <div>
-                    <span className="text-slate-500 block">Expected Return:</span>
-                    <strong className="text-slate-200">{rec.nominalRate.toFixed(2)}% CAGR/p.a.</strong>
+                    <span className="text-slate-500 dark:text-slate-400 block">Expected Return:</span>
+                    <strong className="text-slate-800 dark:text-slate-200">{rec.nominalRate.toFixed(2)}% CAGR/p.a.</strong>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Post-Tax Yield:</span>
-                    <strong className="text-emerald-400">{rec.postTaxRate.toFixed(2)}% p.a.</strong>
+                    <span className="text-slate-500 dark:text-slate-400 block">Post-Tax Yield:</span>
+                    <strong className="text-emerald-600 dark:text-emerald-400">{rec.postTaxRate.toFixed(2)}% p.a.</strong>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Lock-In Tenure:</span>
-                    <span className="text-slate-200">
+                    <span className="text-slate-500 dark:text-slate-400 block">Lock-In Tenure:</span>
+                    <span className="text-slate-800 dark:text-slate-200">
                       {rec.instrument.lockInMonths === 0
                         ? 'Zero (T+1 / T+2 exit)'
                         : `${rec.instrument.lockInMonths} months`}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Overall Score:</span>
-                    <strong className="text-amber-400">
+                    <span className="text-slate-500 dark:text-slate-400 block">Overall Score:</span>
+                    <strong className="text-amber-600 dark:text-amber-400">
                       {rec.scoreBreakdown.finalScore.toFixed(1)} / 100
                     </strong>
                   </div>
