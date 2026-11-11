@@ -28,10 +28,7 @@ public class RecommendationService : IRecommendationService
         {
             var now = DateTime.UtcNow;
             int months = ((context.TargetDate.Value.Year - now.Year) * 12) + context.TargetDate.Value.Month - now.Month;
-            if (months > 0)
-            {
-                context.HorizonMonths = months;
-            }
+            context.HorizonMonths = Math.Max(1, months);
         }
 
         var instruments = await _rateRepository.GetAllInstrumentsAsync(ct);

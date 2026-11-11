@@ -30,9 +30,19 @@ public static class TaxRulesCatalog
         [InstrumentId.CorporateBondFund] = new TaxRule { InstrumentId = InstrumentId.CorporateBondFund, TreatmentType = TaxTreatmentType.SlabRate, Notes = "Gains taxed at slab rate." },
 
         // Hybrid Mutual Funds (Equity Oriented)
+        [InstrumentId.ArbitrageFund] = new TaxRule
+        {
+            InstrumentId = InstrumentId.ArbitrageFund,
+            TreatmentType = TaxTreatmentType.EquityCapitalGains,
+            LtcgRatePercent = 12.5m,
+            StcgRatePercent = 20.0m,
+            LtcgExemptionLimit = 125000m,
+            Notes = "Equity taxation: simultaneous cash buying & futures selling maintains >= 65% equity exposure. LTCG 12.5% (>12 mo)."
+        },
         [InstrumentId.BalancedAdvantageFund] = new TaxRule
         {
             InstrumentId = InstrumentId.BalancedAdvantageFund,
+
             TreatmentType = TaxTreatmentType.EquityCapitalGains,
             LtcgRatePercent = 12.5m,
             StcgRatePercent = 20.0m,

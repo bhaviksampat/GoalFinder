@@ -210,6 +210,15 @@
       "QuarterTag": "Jul\u2013Sep 2026"
     },
     {
+      "InstrumentId": "ArbitrageFund",
+      "RatePercent": 7.1,
+      "EffectiveFrom": "0001-01-01T00:00:00",
+      "EffectiveTo": null,
+      "Compounding": "Annually",
+      "Source": "Arbitrage Category 1-Yr Average",
+      "QuarterTag": "Jul\u2013Sep 2026"
+    },
+    {
       "InstrumentId": "BalancedAdvantageFund",
       "RatePercent": 10.2,
       "EffectiveFrom": "0001-01-01T00:00:00",

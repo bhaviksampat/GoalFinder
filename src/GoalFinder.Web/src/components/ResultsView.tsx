@@ -26,6 +26,11 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
     ratesQuarterTag,
   } = result;
 
+  const isLumpSumOnly = result.investmentType === 'LumpSum' || result.goal?.investmentType === 'LumpSum';
+  const isBoth = result.investmentType === 'Both' || result.goal?.investmentType === 'Both';
+  const directLumpSum = result.directLumpSumInvested ?? result.goal?.lumpSumAmount ?? 0;
+  const projectedCorpus = result.projectedMaturityCorpus ?? result.lumpSumFutureValue ?? targetAmount;
+
   const getCategoryLabel = (category: string) => {
     switch (category) {
       case 'EquityGrowth':
@@ -85,63 +90,151 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
 
       {/* 1. High-Level Metrics Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-
-        {/* Required SIP */}
-        <div className="bg-gradient-to-br from-emerald-900/60 to-slate-900/90 border border-emerald-500/40 p-4 rounded-2xl shadow-lg relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
-          <div className="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">
-            Required Monthly SIP
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
-            {formatINR(requiredMonthlySip)}
-            <span className="text-xs font-normal text-slate-300 ml-1">/mo</span>
-          </div>
-          <div className="text-[11px] text-emerald-400/90 mt-1 flex items-center gap-1 font-medium">
-            <CheckCircle2 className="w-3 h-3" /> Fully funds target corpus
-          </div>
-        </div>
-
-        {/* Target Corpus */}
-        <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
-          <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
-            Target Corpus
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
-            {formatLakhsCrores(targetAmount)}
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            In {monthsToYearsLabel(horizonMonths)}
-          </div>
-        </div>
-
-        {/* Lump Sum Offset if applicable */}
-        {currentSavingsLumpSum > 0 ? (
-          <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
-            <div className="text-[11px] uppercase tracking-wider text-teal-600 dark:text-teal-400 font-bold">
-              Lump-Sum Growth Offset
+        {isLumpSumOnly ? (
+          <>
+            {/* Direct Lump Sum Invested */}
+            <div className="bg-gradient-to-br from-teal-900/60 to-slate-900/90 border border-teal-500/40 p-4 rounded-2xl shadow-lg relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-teal-500/10 rounded-full blur-xl pointer-events-none" />
+              <div className="text-[11px] uppercase tracking-wider text-teal-300 font-bold">
+                Direct Lump Sum Invested
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
+                {formatINR(directLumpSum)}
+              </div>
+              <div className="text-[11px] text-teal-400/90 mt-1 flex items-center gap-1 font-medium">
+                <CheckCircle2 className="w-3 h-3" /> One-time upfront deployment
+              </div>
             </div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
-              {formatLakhsCrores(lumpSumFutureValue)}
+
+            {/* Projected Maturity Corpus */}
+            <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                Projected Maturity Value
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                {formatLakhsCrores(projectedCorpus)}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                In {monthsToYearsLabel(horizonMonths)} ({horizonMonths} mo compounding)
+              </div>
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              Grown from {formatLakhsCrores(currentSavingsLumpSum)} savings
+
+            {/* Monthly SIP = 0 */}
+            <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                Monthly SIP Commitment
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                ₹0 <span className="text-xs font-normal text-slate-400">/mo</span>
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                Zero ongoing monthly cash outflow
+              </div>
             </div>
-          </div>
+          </>
+        ) : isBoth ? (
+          <>
+            {/* Required SIP */}
+            <div className="bg-gradient-to-br from-emerald-900/60 to-slate-900/90 border border-emerald-500/40 p-4 rounded-2xl shadow-lg relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
+              <div className="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">
+                Required Monthly SIP
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
+                {formatINR(requiredMonthlySip)}
+                <span className="text-xs font-normal text-slate-300 ml-1">/mo</span>
+              </div>
+              <div className="text-[11px] text-emerald-400/90 mt-1 flex items-center gap-1 font-medium">
+                <CheckCircle2 className="w-3 h-3" /> Bridges remaining goal corpus
+              </div>
+            </div>
+
+            {/* Upfront Lump Sum */}
+            <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+              <div className="text-[11px] uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-bold">
+                Upfront Lump Sum
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                {formatINR(directLumpSum)}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                Grows to ~{formatLakhsCrores(lumpSumFutureValue)}
+              </div>
+            </div>
+
+            {/* Target Corpus */}
+            <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                Target Corpus
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                {formatLakhsCrores(targetAmount)}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                In {monthsToYearsLabel(horizonMonths)}
+              </div>
+            </div>
+          </>
         ) : (
-          <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
-            <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
-              Investment Horizon
+          <>
+            {/* Required SIP */}
+            <div className="bg-gradient-to-br from-emerald-900/60 to-slate-900/90 border border-emerald-500/40 p-4 rounded-2xl shadow-lg relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
+              <div className="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">
+                Required Monthly SIP
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
+                {formatINR(requiredMonthlySip)}
+                <span className="text-xs font-normal text-slate-300 ml-1">/mo</span>
+              </div>
+              <div className="text-[11px] text-emerald-400/90 mt-1 flex items-center gap-1 font-medium">
+                <CheckCircle2 className="w-3 h-3" /> Fully funds target corpus
+              </div>
             </div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
-              {(horizonMonths / 12).toFixed(1)} Years
+
+            {/* Target Corpus */}
+            <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                Target Corpus
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                {formatLakhsCrores(targetAmount)}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                In {monthsToYearsLabel(horizonMonths)}
+              </div>
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              {horizonMonths} monthly contributions
-            </div>
-          </div>
+
+            {/* Lump Sum Offset if applicable */}
+            {currentSavingsLumpSum > 0 ? (
+              <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+                <div className="text-[11px] uppercase tracking-wider text-teal-600 dark:text-teal-400 font-bold">
+                  Lump-Sum Growth Offset
+                </div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                  {formatLakhsCrores(lumpSumFutureValue)}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  Grown from {formatLakhsCrores(currentSavingsLumpSum)} savings
+                </div>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
+                <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                  Investment Horizon
+                </div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                  {(horizonMonths / 12).toFixed(1)} Years
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  {horizonMonths} monthly contributions
+                </div>
+              </div>
+            )}
+          </>
         )}
 
-        {/* Blended Return */}
+        {/* 4th Card: Blended Return */}
         <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
           <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -194,7 +287,12 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
       </div>
 
       {/* 2. Allocation Visual Chart */}
-      <AllocationChart recommendations={recommendations} totalSip={requiredMonthlySip} />
+      <AllocationChart
+        recommendations={recommendations}
+        totalSip={requiredMonthlySip}
+        totalLumpSum={directLumpSum}
+        isLumpSumMode={isLumpSumOnly}
+      />
 
       {/* 3. Export to PDF Guide & Download Banner */}
       <PdfExportGuide result={result} />
@@ -305,16 +403,53 @@ export const ResultsView: React.FC<ResultsViewProps> = ({ result, onSelectInstru
                     </p>
                   </div>
 
-                  {/* Right Side: Monthly Amount, % and CTA */}
+                  {/* Right Side: Amount, % and CTA */}
                   <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200 dark:border-slate-700/50 shrink-0">
                     <div className="text-left sm:text-right">
-                      <div className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                        {formatINR(rec.monthlySipAmount)}
-                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400 ml-1">/mo</span>
-                      </div>
-                      <div className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
-                        {rec.allocationPercent}% allocation
-                      </div>
+                      {isLumpSumOnly ? (
+                        <>
+                          <div className="text-base sm:text-xl font-extrabold text-teal-700 dark:text-teal-300">
+                            {formatINR(rec.lumpSumAmount || 0)}
+                            <span className="text-xs font-normal text-slate-500 dark:text-slate-400 ml-1">Lump Sum</span>
+                          </div>
+                          <div className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                            {rec.allocationPercent}% allocation
+                          </div>
+                          {rec.lumpSumFutureValue && rec.lumpSumFutureValue > 0 && (
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                              Grows to ~{formatLakhsCrores(rec.lumpSumFutureValue)}
+                            </div>
+                          )}
+                        </>
+                      ) : isBoth ? (
+                        <>
+                          {rec.monthlySipAmount > 0 && (
+                            <div className="text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                              {formatINR(rec.monthlySipAmount)}
+                              <span className="text-xs font-normal text-slate-500 dark:text-slate-400 ml-1">/mo</span>
+                            </div>
+                          )}
+                          {rec.lumpSumAmount && rec.lumpSumAmount > 0 && (
+                            <div className="text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                              + {formatINR(rec.lumpSumAmount)}{' '}
+                              <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">upfront</span>
+                            </div>
+                          )}
+                          <div className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                            {rec.allocationPercent}% allocation
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                            {formatINR(rec.monthlySipAmount)}
+                            <span className="text-xs font-normal text-slate-500 dark:text-slate-400 ml-1">/mo</span>
+                          </div>
+                          <div className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                            {rec.allocationPercent}% allocation
+                          </div>
+                        </>
+                      )}
                     </div>
 
                     <button

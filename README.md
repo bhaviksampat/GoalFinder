@@ -27,6 +27,15 @@ Given a financial goal, target corpus, timeline, tax regime, and risk preference
   - Choose by **Duration** (months/years slider) or by **Target Date** (e.g., *"March 2038"* when a child turns 18).
   - **"Help Me Decide" Smart Horizon Inference**: Don't know the exact timeline? The app infers 3 scenarios (**Aggressive/Shorter, Recommended/Balanced, Relaxed/Longer**) directly from your purpose and target amount, comparing required monthly SIP, risk, and asset split side-by-side.
 
+- **Multi-User Investment Ledger & Purpose Tracker (Feature-Flagged)**:
+  - Manage multiple family members' existing investments across platforms (SBI, Zerodha, Groww, Post Office).
+  - Clearly records **where invested, which instrument type, what amount, for what purpose, and till what date it should be broken**.
+  - **Decision-Support Visualizations**: Interactive Donut chart for Goal allocation, Category distribution bar chart, and Gantt-style Maturity Timeline with color-coded urgency badges (🔴 Maturing &lt; 1 yr, 🟡 1–3 yrs, 🟢 3+ yrs).
+  - **Full In-UI CRUD**: Insert, update, and delete investments with instant recalculation of compounded growth.
+  - **Thread-Safe JSON Storage**: Persisted to `investments.json` with file locking.
+  - **Feature Flag**: Configurable via `Features:EnablePortfolioTracker` in `appsettings.json` and API `/api/features`.
+
+
 
 - **3 Risk & Asset Allocation Profiles + Custom Equity Slider**:
   - **Safe (0% Equity)**: 100% sovereign small-savings (PPF, SSY, SCSS), bank deposits, and short debt.
@@ -151,6 +160,14 @@ Passed!  - Failed: 0, Passed: 14, Skipped: 0, Total: 14, Duration: ~145 ms - Goa
 | `POST` | `/api/rates/save` | Batch-saves and permanently persists custom rates, compounding, sources, and quarter metadata to `rates-config.json` |
 | `POST` | `/api/rates/reset` | Resets all rates, compounding, sources, and metadata back to official government circular defaults |
 | `GET` | `/api/goals/presets` | Returns the 7 financial goal presets with default horizons and guidance notes |
+| `GET` | `/api/features` | Returns active feature flags (`enablePortfolioTracker`) |
+| `GET` | `/api/investments` | Returns all investments with optional `?user=`, `?goal=`, `?status=` filters |
+| `GET` | `/api/investments/dashboard` | Returns aggregated metrics, goal donut slices, category bars, and maturity timeline |
+| `GET` | `/api/investments/{id}` | Returns a single investment record by GUID |
+| `POST` | `/api/investments` | Creates a new user investment entry in `investments.json` |
+| `PUT` | `/api/investments/{id}` | Updates an existing investment entry |
+| `DELETE` | `/api/investments/{id}` | Deletes an investment entry |
+
 
 
 ### Sample Recommendation Request

@@ -44,23 +44,82 @@ public class RecommendationEngine
         decimal preliminaryBlendedPostTax = selected.Sum(x =>
             (x.ScoreBreakdown.FinalScore / totalScore) * x.PostTaxRate);
 
-        // 5. Calculate total required monthly SIP
-        var (totalSip, lumpSumFv, netTarget) = _sipCalculator.CalculateRequiredSip(
-            goal.TargetAmount,
-            preliminaryBlendedRate,
-            goal.HorizonMonths,
-            goal.CurrentSavings);
+        // 5. Calculate investments based on InvestmentType (Sip, LumpSum, Both)
+        bool isLumpSumOnly = string.Equals(goal.InvestmentType, "LumpSum", StringComparison.OrdinalIgnoreCase);
+        bool isBoth = string.Equals(goal.InvestmentType, "Both", StringComparison.OrdinalIgnoreCase);
+        decimal directLumpSum = isLumpSumOnly || isBoth
+            ? (goal.LumpSumAmount > 0 ? goal.LumpSumAmount : goal.CurrentSavings)
+            : goal.CurrentSavings;
 
-        // 6. Allocate SIP across instruments with target equity/debt distribution and caps
-        AllocateAndClamp(goal, selected, totalSip);
+        decimal totalSip = 0m;
+        decimal lumpSumFv = 0m;
+        decimal netTarget = goal.TargetAmount;
+        decimal projectedCorpus = goal.TargetAmount;
 
-        // 7. Recompute actual blended returns based on finalized monthly allocations
+        if (isLumpSumOnly)
+        {
+            // Direct Lump-Sum Only: Allocate lump sum across selected portfolio
+            AllocateLumpSum(goal, selected, directLumpSum);
+            lumpSumFv = selected.Sum(x => x.LumpSumFutureValue);
+            projectedCorpus = lumpSumFv;
+            netTarget = Math.Max(0m, goal.TargetAmount - lumpSumFv);
+            totalSip = 0m;
+
+            foreach (var item in selected)
+            {
+                item.MonthlySipAmount = 0m;
+                item.AllocationPercent = directLumpSum > 0
+                    ? Math.Round((item.LumpSumAmount / directLumpSum) * 100m, 1)
+                    : 0m;
+            }
+        }
+        else if (isBoth)
+        {
+            // Both: Upfront Lump Sum + Ongoing Monthly SIP
+            AllocateLumpSum(goal, selected, directLumpSum);
+            lumpSumFv = selected.Sum(x => x.LumpSumFutureValue);
+            netTarget = Math.Max(0m, goal.TargetAmount - lumpSumFv);
+
+            if (netTarget > 0)
+            {
+                var sipResult = _sipCalculator.CalculateRequiredSip(
+                    netTarget,
+                    preliminaryBlendedRate,
+                    goal.HorizonMonths,
+                    0m);
+                totalSip = sipResult.RequiredMonthlySip;
+                AllocateAndClamp(goal, selected, totalSip);
+            }
+            projectedCorpus = lumpSumFv + (netTarget > 0 ? netTarget : 0m);
+        }
+        else
+        {
+            // Standard Monthly SIP mode
+            var sipResult = _sipCalculator.CalculateRequiredSip(
+                goal.TargetAmount,
+                preliminaryBlendedRate,
+                goal.HorizonMonths,
+                goal.CurrentSavings);
+            totalSip = sipResult.RequiredMonthlySip;
+            lumpSumFv = sipResult.LumpSumFutureValue;
+            netTarget = sipResult.NetTargetAmount;
+            projectedCorpus = goal.TargetAmount;
+
+            AllocateAndClamp(goal, selected, totalSip);
+        }
+
+        // 7. Recompute actual blended returns based on finalized allocations
         decimal finalBlendedNominal = 0m;
         decimal finalBlendedPostTax = 0m;
         if (totalSip > 0)
         {
             finalBlendedNominal = Math.Round(selected.Sum(x => (x.MonthlySipAmount / totalSip) * x.NominalRate), 2);
             finalBlendedPostTax = Math.Round(selected.Sum(x => (x.MonthlySipAmount / totalSip) * x.PostTaxRate), 2);
+        }
+        else if (directLumpSum > 0)
+        {
+            finalBlendedNominal = Math.Round(selected.Sum(x => (x.LumpSumAmount / directLumpSum) * x.NominalRate), 2);
+            finalBlendedPostTax = Math.Round(selected.Sum(x => (x.LumpSumAmount / directLumpSum) * x.PostTaxRate), 2);
         }
         else
         {
@@ -81,18 +140,22 @@ public class RecommendationEngine
         return new RecommendationResult
         {
             Goal = goal,
+            InvestmentType = string.IsNullOrWhiteSpace(goal.InvestmentType) ? "Sip" : goal.InvestmentType,
             TargetAmount = goal.TargetAmount,
             HorizonMonths = goal.HorizonMonths,
             CurrentSavingsLumpSum = goal.CurrentSavings,
+            DirectLumpSumInvested = directLumpSum,
             LumpSumFutureValue = lumpSumFv,
             NetTargetAmount = netTarget,
             RequiredMonthlySip = totalSip,
+            ProjectedMaturityCorpus = projectedCorpus,
             BlendedAnnualReturn = finalBlendedNominal,
             BlendedPostTaxReturn = finalBlendedPostTax,
             TotalEquityPercent = totalEquityPercent,
             TotalDebtPercent = totalDebtPercent,
             Recommendations = selected
         };
+
     }
 
     private static bool IsEquityOrHybrid(Instrument inst)
@@ -291,6 +354,22 @@ public class RecommendationEngine
                 goalFitBonus += 15m;
                 fitHighlight = "Dynamic equity allocation offering growth while shielding against market drawdowns.";
             }
+
+            // Arbitrage Fund fit: tax shelter for short/medium terms or high tax slabs
+            if (inst.Id == InstrumentId.ArbitrageFund)
+            {
+                if (goal.UserTaxSlabPercent >= 20m)
+                {
+                    goalFitBonus += 15m;
+                    fitHighlight = "Equity taxation shelter delivering post-tax returns superior to bank FDs for 20%–30% tax slabs.";
+                }
+                else
+                {
+                    goalFitBonus += 5m;
+                    fitHighlight = "Zero lock-in low-risk hybrid fund with equity tax treatment.";
+                }
+            }
+
 
             // Core passive index diversification bonus
             if (inst.Id == InstrumentId.IndexFund_Nifty500 || inst.Id == InstrumentId.IndexFund_Nifty50)
@@ -539,4 +618,96 @@ public class RecommendationEngine
             item.AllocationPercent = totalSip > 0 ? Math.Round((monthly / totalSip) * 100m, 1) : 0m;
         }
     }
+
+    private void AllocateLumpSum(GoalContext goal, List<InstrumentRecommendation> instruments, decimal totalLumpSum)
+    {
+        if (instruments.Count == 0 || totalLumpSum <= 0) return;
+
+        decimal targetEquityRatio = 0m;
+        if (goal.DesiredEquityPercent.HasValue)
+        {
+            targetEquityRatio = Math.Clamp(goal.DesiredEquityPercent.Value / 100m, 0m, 0.85m);
+        }
+        else if (goal.RiskMode == RiskMode.Growth || goal.RiskMode == RiskMode.SafePlusGrowth)
+        {
+            targetEquityRatio = goal.HorizonMonths >= 120 ? 0.70m : 0.60m;
+        }
+        else if (goal.RiskMode == RiskMode.Balanced)
+        {
+            targetEquityRatio = 0.40m;
+        }
+
+        var equityItems = instruments.Where(x => IsEquityOrHybrid(x.Instrument)).ToList();
+        var debtItems = instruments.Where(x => !IsEquityOrHybrid(x.Instrument)).ToList();
+
+        decimal targetEquityLumpSum = (equityItems.Count > 0 && targetEquityRatio > 0)
+            ? Math.Round(totalLumpSum * targetEquityRatio, 0)
+            : 0m;
+        decimal targetDebtLumpSum = totalLumpSum - targetEquityLumpSum;
+
+        var allocations = new Dictionary<InstrumentId, decimal>();
+
+        if (equityItems.Count > 0 && targetEquityLumpSum > 0)
+        {
+            decimal totalEquityScore = equityItems.Sum(x => x.ScoreBreakdown.FinalScore);
+            if (totalEquityScore <= 0) totalEquityScore = 1m;
+
+            foreach (var item in equityItems)
+            {
+                decimal amount = Math.Round(targetEquityLumpSum * (item.ScoreBreakdown.FinalScore / totalEquityScore), 0);
+                allocations[item.Instrument.Id] = amount;
+            }
+        }
+
+        if (debtItems.Count > 0 && targetDebtLumpSum > 0)
+        {
+            decimal totalDebtScore = debtItems.Sum(x => x.ScoreBreakdown.FinalScore);
+            if (totalDebtScore <= 0) totalDebtScore = 1m;
+
+            foreach (var item in debtItems)
+            {
+                decimal amount = Math.Round(targetDebtLumpSum * (item.ScoreBreakdown.FinalScore / totalDebtScore), 0);
+
+                // Small savings annual deposit ceiling (PPF/SSY <= ₹1.5 Lakhs)
+                if ((item.Instrument.Id == InstrumentId.PPF || item.Instrument.Id == InstrumentId.SukanyaSamriddhi) && amount > 150000m)
+                {
+                    allocations[item.Instrument.Id] = 150000m;
+                }
+                else
+                {
+                    allocations[item.Instrument.Id] = amount;
+                }
+            }
+        }
+
+        // Reconcile rounding differences
+        decimal allocatedSum = allocations.Values.Sum();
+        decimal diff = totalLumpSum - allocatedSum;
+        if (diff != 0 && instruments.Count > 0)
+        {
+            var uncapped = instruments.FirstOrDefault(x =>
+                x.Instrument.Id != InstrumentId.PPF && x.Instrument.Id != InstrumentId.SukanyaSamriddhi) ?? instruments[0];
+
+            if (allocations.ContainsKey(uncapped.Instrument.Id))
+            {
+                allocations[uncapped.Instrument.Id] += diff;
+            }
+            else
+            {
+                allocations[uncapped.Instrument.Id] = diff;
+            }
+        }
+
+        foreach (var item in instruments)
+        {
+            decimal amt = allocations.TryGetValue(item.Instrument.Id, out var a) ? a : 0m;
+            item.LumpSumAmount = amt;
+
+            // Future value: A = P * (1 + r/12)^n
+            double r = (double)(item.NominalRate / 100m) / 12.0;
+            double fv = (double)amt * Math.Pow(1.0 + r, goal.HorizonMonths);
+            item.LumpSumFutureValue = Math.Round((decimal)fv, 0);
+        }
+    }
 }
+

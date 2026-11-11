@@ -79,6 +79,8 @@ export interface InstrumentRecommendation {
   nominalRate: number;
   postTaxRate: number;
   monthlySipAmount: number;
+  lumpSumAmount?: number;
+  lumpSumFutureValue?: number;
   allocationPercent: number;
   scoreBreakdown: ScoreBreakdown;
   fitHighlight: string;
@@ -86,6 +88,8 @@ export interface InstrumentRecommendation {
 
 export interface GoalContext {
   goalType: GoalType;
+  investmentType?: 'Sip' | 'LumpSum' | 'Both';
+  lumpSumAmount?: number;
   targetAmount: number;
   horizonMonths: number;
   targetDate?: string;
@@ -106,6 +110,9 @@ export interface RecommendationResult {
   goal: GoalContext;
   targetAmount: number;
   horizonMonths: number;
+  investmentType?: 'Sip' | 'LumpSum' | 'Both';
+  directLumpSumInvested?: number;
+  projectedMaturityCorpus?: number;
   currentSavingsLumpSum: number;
   lumpSumFutureValue: number;
   netTargetAmount: number;
@@ -185,4 +192,113 @@ export interface ScenarioComparisonResponse {
   targetAmount: number;
   goalType: GoalType;
 }
+
+export type InvestmentStatus = 'Active' | 'Matured' | 'Broken' | 'Paused';
+
+export interface UserInvestment {
+  id: string;
+  userName: string;
+  instrumentType: string;
+  instrumentName: string;
+  category: string;
+  categoryName: string;
+  platform: string;
+  investedAmount: number;
+  monthlySipAmount?: number | null;
+  startDate: string;
+  maturityDate?: string | null;
+  goalTag: GoalType;
+  goalName: string;
+  notes: string;
+  status: InvestmentStatus;
+  createdAt: string;
+  updatedAt: string;
+  daysUntilMaturity?: number | null;
+  maturityUrgency: 'UrgentUnder1Year' | 'MediumTerm' | 'LongTerm' | 'Matured' | 'Broken' | 'NoMaturityDate';
+  estimatedCurrentValue: number;
+  estimatedGainLoss: number;
+  estimatedRatePercent: number;
+}
+
+export interface CreateInvestmentRequest {
+  userName: string;
+  instrumentType: string;
+  platform: string;
+  investedAmount: number;
+  monthlySipAmount?: number | null;
+  startDate: string;
+  maturityDate?: string | null;
+  goalTag: GoalType;
+  notes?: string;
+  status?: InvestmentStatus;
+}
+
+export interface UpdateInvestmentRequest {
+  userName: string;
+  instrumentType: string;
+  platform: string;
+  investedAmount: number;
+  monthlySipAmount?: number | null;
+  startDate: string;
+  maturityDate?: string | null;
+  goalTag: GoalType;
+  notes?: string;
+  status?: InvestmentStatus;
+}
+
+export interface InvestmentGoalSlice {
+  goalTag: GoalType;
+  goalName: string;
+  totalInvested: number;
+  percentage: number;
+  count: number;
+}
+
+export interface InvestmentCategorySlice {
+  category: string;
+  categoryName: string;
+  totalInvested: number;
+  percentage: number;
+  count: number;
+}
+
+export interface InvestmentUserSlice {
+  userName: string;
+  totalInvested: number;
+  totalEstimatedValue: number;
+  investmentCount: number;
+  topGoalName: string;
+}
+
+export interface InvestmentMaturityTimelineItem {
+  id: string;
+  userName: string;
+  instrumentName: string;
+  platform: string;
+  goalName: string;
+  investedAmount: number;
+  startDate: string;
+  maturityDate?: string | null;
+  daysRemaining?: number | null;
+  urgency: 'UrgentUnder1Year' | 'MediumTerm' | 'LongTerm' | 'Matured' | 'Broken' | 'NoMaturityDate';
+  notes: string;
+}
+
+export interface InvestmentDashboard {
+  totalInvested: number;
+  totalEstimatedValue: number;
+  totalMonthlySip: number;
+  totalActiveInvestments: number;
+  maturingWithin1YearCount: number;
+  uniqueUsersCount: number;
+  byGoal: InvestmentGoalSlice[];
+  byCategory: InvestmentCategorySlice[];
+  byUser: InvestmentUserSlice[];
+  maturityTimeline: InvestmentMaturityTimelineItem[];
+}
+
+export interface FeatureFlags {
+  enablePortfolioTracker: boolean;
+}
+
 

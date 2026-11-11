@@ -40,8 +40,10 @@ public class RecommendationEngineTests
             [InstrumentId.GoldETF] = new() { InstrumentId = InstrumentId.GoldETF, RatePercent = 9.0m },
             [InstrumentId.GoldMutualFund] = new() { InstrumentId = InstrumentId.GoldMutualFund, RatePercent = 8.8m },
             [InstrumentId.REITs_InvITs] = new() { InstrumentId = InstrumentId.REITs_InvITs, RatePercent = 8.0m },
-            [InstrumentId.GSecs_RetailDirect] = new() { InstrumentId = InstrumentId.GSecs_RetailDirect, RatePercent = 7.15m }
+            [InstrumentId.GSecs_RetailDirect] = new() { InstrumentId = InstrumentId.GSecs_RetailDirect, RatePercent = 7.15m },
+            [InstrumentId.ArbitrageFund] = new() { InstrumentId = InstrumentId.ArbitrageFund, RatePercent = 7.1m }
         };
+
 
         _taxRules = TaxRulesCatalog.Rules;
     }
@@ -233,5 +235,74 @@ public class RecommendationEngineTests
 
         // Total equity percent should be close to 75%
         Assert.InRange(result.TotalEquityPercent, 70m, 80m);
+    }
+
+    [Fact]
+    public void GenerateRecommendations_LumpSumMode_AllocatesDirectLumpSum_ZeroMonthlySip()
+    {
+        var goal = new GoalContext
+        {
+            GoalType = GoalType.GeneralWealth,
+            InvestmentType = "LumpSum",
+            LumpSumAmount = 1000000m,
+            TargetAmount = 1000000m,
+            HorizonMonths = 60,
+            RiskMode = RiskMode.SafePlusGrowth,
+            TaxRegime = TaxRegime.New,
+            UserTaxSlabPercent = 20m
+        };
+
+        var result = _engine.GenerateRecommendations(goal, InstrumentCatalog.Instruments, _rates, _taxRules);
+
+        Assert.NotNull(result);
+        Assert.Equal("LumpSum", result.InvestmentType);
+        Assert.Equal(1000000m, result.DirectLumpSumInvested);
+        Assert.Equal(0m, result.RequiredMonthlySip);
+        Assert.True(result.ProjectedMaturityCorpus > 1000000m, "Lump sum compounding should increase maturity corpus");
+
+        // Sum of allocated lump sums must equal total lump sum
+        decimal allocatedSum = result.Recommendations.Sum(r => r.LumpSumAmount);
+        Assert.Equal(1000000m, allocatedSum);
+
+        // All instruments must have 0 monthly SIP
+        Assert.All(result.Recommendations, r => Assert.Equal(0m, r.MonthlySipAmount));
+
+        // Each recommendation should have positive future value
+        Assert.All(result.Recommendations, r =>
+        {
+            if (r.LumpSumAmount > 0)
+            {
+                Assert.True(r.LumpSumFutureValue > r.LumpSumAmount);
+            }
+        });
+    }
+
+    [Fact]
+    public void GenerateRecommendations_BothMode_AllocatesLumpSumAndMonthlySip()
+    {
+        var goal = new GoalContext
+        {
+            GoalType = GoalType.HousePurchase,
+            InvestmentType = "Both",
+            LumpSumAmount = 500000m,
+            TargetAmount = 3000000m,
+            HorizonMonths = 60,
+            RiskMode = RiskMode.Balanced,
+            TaxRegime = TaxRegime.New,
+            UserTaxSlabPercent = 20m
+        };
+
+        var result = _engine.GenerateRecommendations(goal, InstrumentCatalog.Instruments, _rates, _taxRules);
+
+        Assert.NotNull(result);
+        Assert.Equal("Both", result.InvestmentType);
+        Assert.Equal(500000m, result.DirectLumpSumInvested);
+        Assert.True(result.RequiredMonthlySip > 0m, "Should require monthly SIP to bridge the target corpus gap");
+
+        decimal allocatedLumpSum = result.Recommendations.Sum(r => r.LumpSumAmount);
+        Assert.Equal(500000m, allocatedLumpSum);
+
+        decimal allocatedSip = result.Recommendations.Sum(r => r.MonthlySipAmount);
+        Assert.Equal(result.RequiredMonthlySip, allocatedSip);
     }
 }

@@ -83,12 +83,23 @@ public enum InstrumentId
     SmallCapFund,
 
     // Hybrid Mutual Funds (Equity Oriented)
+    ArbitrageFund,
     BalancedAdvantageFund,
     AggressiveHybridFund,
     MultiAssetAllocationFund,
+
 
     // Gold & Alternates
     GoldETF,
     GoldMutualFund,
     REITs_InvITs
 }
+
+public enum InvestmentStatus
+{
+    Active,
+    Matured,
+    Broken,
+    Paused
+}
+

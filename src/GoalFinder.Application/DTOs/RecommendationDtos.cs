@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using GoalFinder.Application.Common;
 using GoalFinder.Domain.Entities;
 using GoalFinder.Domain.Enums;
 using GoalFinder.Domain.Models;
@@ -9,17 +11,22 @@ public class RecommendationRequestDto
     public GoalType GoalType { get; set; } = GoalType.GeneralWealth;
     public decimal TargetAmount { get; set; } = 2500000m;
     public int HorizonMonths { get; set; } = 144;
+
+    [JsonConverter(typeof(FlexibleNullableDateTimeConverter))]
     public DateTime? TargetDate { get; set; }
     public RiskMode RiskMode { get; set; } = RiskMode.Safe;
     public TaxRegime TaxRegime { get; set; } = TaxRegime.New;
     public decimal UserTaxSlabPercent { get; set; } = 15m;
     public decimal? DesiredEquityPercent { get; set; }
     public decimal CurrentSavings { get; set; } = 0m;
+    public string InvestmentType { get; set; } = "Sip"; // "Sip", "LumpSum", "Both"
+    public decimal LumpSumAmount { get; set; } = 0m;
     public bool HasDaughterUnder10 { get; set; }
     public int? ChildCurrentAge { get; set; }
     public bool IsSeniorCitizen { get; set; }
     public bool IsSalaried { get; set; } = true;
 }
+
 
 public class UpdateRateRequestDto
 {

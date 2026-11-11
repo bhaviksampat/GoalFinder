@@ -32,11 +32,14 @@ public class RecommendationsController : ControllerBase
             UserTaxSlabPercent = request.UserTaxSlabPercent,
             DesiredEquityPercent = request.DesiredEquityPercent,
             CurrentSavings = request.CurrentSavings,
+            InvestmentType = string.IsNullOrWhiteSpace(request.InvestmentType) ? "Sip" : request.InvestmentType,
+            LumpSumAmount = request.LumpSumAmount > 0 ? request.LumpSumAmount : request.CurrentSavings,
             HasDaughterUnder10 = request.HasDaughterUnder10,
             ChildCurrentAge = request.ChildCurrentAge,
             IsSeniorCitizen = request.IsSeniorCitizen,
             IsSalaried = request.IsSalaried
         };
+
 
         var result = await _recommendationService.GetRecommendationsAsync(context, ct);
         return Ok(result);

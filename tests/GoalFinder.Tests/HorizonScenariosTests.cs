@@ -37,7 +37,9 @@ public class TestRateRepository : IRateRepository
         _rates[InstrumentId.LargeAndMidCapFund] = new() { InstrumentId = InstrumentId.LargeAndMidCapFund, RatePercent = 13.2m };
         _rates[InstrumentId.MidCapFund] = new() { InstrumentId = InstrumentId.MidCapFund, RatePercent = 14.5m };
         _rates[InstrumentId.SmallCapFund] = new() { InstrumentId = InstrumentId.SmallCapFund, RatePercent = 16.0m };
+        _rates[InstrumentId.ArbitrageFund] = new() { InstrumentId = InstrumentId.ArbitrageFund, RatePercent = 7.1m };
         _rates[InstrumentId.BalancedAdvantageFund] = new() { InstrumentId = InstrumentId.BalancedAdvantageFund, RatePercent = 10.2m };
+
         _rates[InstrumentId.AggressiveHybridFund] = new() { InstrumentId = InstrumentId.AggressiveHybridFund, RatePercent = 11.2m };
         _rates[InstrumentId.MultiAssetAllocationFund] = new() { InstrumentId = InstrumentId.MultiAssetAllocationFund, RatePercent = 10.5m };
         _rates[InstrumentId.ELSS] = new() { InstrumentId = InstrumentId.ELSS, RatePercent = 12.8m };
@@ -173,5 +175,64 @@ public class HorizonScenariosTests
 
         // For retirement, growth risk mode should unlock equity
         Assert.True(relaxed.TotalEquityPercent >= 50m);
+    }
+
+    [Fact]
+    public void TargetDate_Deserialization_HandlesAllFormats()
+    {
+        var options = new System.Text.Json.JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        };
+        options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        options.Converters.Add(new GoalFinder.Application.Common.FlexibleNullableDateTimeConverter());
+
+        // 1. "YYYY-MM" from HTML input type="month"
+        var dto1 = System.Text.Json.JsonSerializer.Deserialize<RecommendationRequestDto>(
+            "{\"targetDate\":\"2028-06\"}", options);
+        Assert.NotNull(dto1?.TargetDate);
+        Assert.Equal(2028, dto1.TargetDate.Value.Year);
+        Assert.Equal(6, dto1.TargetDate.Value.Month);
+
+        // 2. Full ISO string "YYYY-MM-DD"
+        var dto2 = System.Text.Json.JsonSerializer.Deserialize<RecommendationRequestDto>(
+            "{\"targetDate\":\"2030-12-15\"}", options);
+        Assert.NotNull(dto2?.TargetDate);
+        Assert.Equal(2030, dto2.TargetDate.Value.Year);
+        Assert.Equal(12, dto2.TargetDate.Value.Month);
+        Assert.Equal(15, dto2.TargetDate.Value.Day);
+
+        // 3. Empty string should deserialize to null without throwing
+        var dto3 = System.Text.Json.JsonSerializer.Deserialize<RecommendationRequestDto>(
+            "{\"targetDate\":\"\"}", options);
+        Assert.Null(dto3?.TargetDate);
+
+        // 4. Whitespace string should deserialize to null
+        var dto4 = System.Text.Json.JsonSerializer.Deserialize<RecommendationRequestDto>(
+            "{\"targetDate\":\"   \"}", options);
+        Assert.Null(dto4?.TargetDate);
+
+        // 5. null literal
+        var dto5 = System.Text.Json.JsonSerializer.Deserialize<RecommendationRequestDto>(
+            "{\"targetDate\":null}", options);
+        Assert.Null(dto5?.TargetDate);
+    }
+
+    [Fact]
+    public async Task GetRecommendations_WithTargetDate_ComputesHorizonCorrectly()
+    {
+        var futureDate = DateTime.UtcNow.AddYears(5);
+        var context = new GoalContext
+        {
+            GoalType = GoalType.ChildEducationMarriage,
+            TargetAmount = 2500000m,
+            TargetDate = futureDate,
+            HorizonMonths = 12 // Initial dummy value that should be updated from TargetDate
+        };
+
+        var result = await _service.GetRecommendationsAsync(context);
+        Assert.NotNull(result);
+        Assert.True(result.HorizonMonths >= 58 && result.HorizonMonths <= 62,
+            $"Expected horizon ~60 months, got {result.HorizonMonths}");
     }
 }

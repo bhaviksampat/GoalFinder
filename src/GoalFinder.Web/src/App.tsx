@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import type { GoalContext, GoalPreset, InstrumentRecommendation, RatesResponse, RecommendationResult } from './types';
-import { fetchGoalPresets, fetchRates, getRecommendations } from './services/api';
+import { fetchFeatureFlags, fetchGoalPresets, fetchRates, getRecommendations } from './services/api';
 import { Header } from './components/Header';
 import { GoalInputForm } from './components/GoalInputForm';
 import { ResultsView } from './components/ResultsView';
 import { ScoreBreakdownModal } from './components/ScoreBreakdownModal';
 import { RateConfigModal } from './components/RateConfigModal';
 import { RatesFooter } from './components/RatesFooter';
-import { AlertTriangle, Sparkles, LayoutDashboard, BarChart3, ArrowLeft, ArrowRight, CheckCircle2, SlidersHorizontal, Download } from 'lucide-react';
+import { AlertTriangle, Sparkles, LayoutDashboard, BarChart3, ArrowLeft, ArrowRight, CheckCircle2, SlidersHorizontal, Download, Wallet } from 'lucide-react';
 import { StatCardShowcase } from './components/StatCardShowcase';
+import { InvestmentTracker } from './components/InvestmentTracker';
 import { formatLakhsCrores, monthsToYearsLabel } from './utils/formatters';
 import { generatePortfolioPdf } from './utils/pdfGenerator';
+
 
 const initialContext: GoalContext = {
   goalType: 'ChildEducationMarriage',
@@ -20,6 +22,8 @@ const initialContext: GoalContext = {
   taxRegime: 'Old',
   userTaxSlabPercent: 20,
   currentSavings: 0,
+  investmentType: 'Sip',
+  lumpSumAmount: 0,
   hasDaughterUnder10: true,
   isSeniorCitizen: false,
   isSalaried: true,
@@ -34,18 +38,21 @@ export const App: React.FC = () => {
   const [showRatesModal, setShowRatesModal] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'planner' | 'statcards'>('planner');
+  const [activeTab, setActiveTab] = useState<'planner' | 'statcards' | 'tracker'>('planner');
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const [isTrackerEnabled, setIsTrackerEnabled] = useState<boolean>(true);
 
   const loadRatesAndPresets = async () => {
     try {
-      const [p, r] = await Promise.all([fetchGoalPresets(), fetchRates()]);
+      const [p, r, f] = await Promise.all([fetchGoalPresets(), fetchRates(), fetchFeatureFlags()]);
       setPresets(p);
       setRatesData(r);
+      setIsTrackerEnabled(f.enablePortfolioTracker);
     } catch (err: any) {
       console.error('Failed to load initial data', err);
     }
   };
+
 
   const handleCompute = async (currentCtx = context, autoAdvance = true) => {
     try {
@@ -73,6 +80,8 @@ export const App: React.FC = () => {
       <Header
         quarterTag={ratesData?.quarterTag || 'Jul–Sep 2026'}
         onOpenRates={() => setShowRatesModal(true)}
+        onNavigateTracker={() => setActiveTab('tracker')}
+        isTrackerEnabled={isTrackerEnabled}
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
@@ -80,10 +89,14 @@ export const App: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white m-0">
-              Safe-First Portfolio & SIP Generator
+              {activeTab === 'tracker'
+                ? "Multi-User Investment Ledger & Purpose Tracker"
+                : "Safe-First Portfolio & SIP Generator"}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 m-0">
-              Deterministic, tax-optimized allocation across Government Small Savings, Sovereign Bonds, Bank Deposits & Index Sleeves.
+              {activeTab === 'tracker'
+                ? "Track multiple family members' existing investments, their intended goals, and exact maturity horizons."
+                : "Deterministic, tax-optimized allocation across Government Small Savings, Sovereign Bonds, Bank Deposits & Index Sleeves."}
             </p>
           </div>
 
@@ -100,6 +113,21 @@ export const App: React.FC = () => {
                 <LayoutDashboard className="w-3.5 h-3.5" />
                 <span>Goal Planner</span>
               </button>
+
+              {isTrackerEnabled && (
+                <button
+                  onClick={() => setActiveTab('tracker')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    activeTab === 'tracker'
+                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  <Wallet className="w-3.5 h-3.5" />
+                  <span>Portfolio Tracker</span>
+                </button>
+              )}
+
               <button
                 onClick={() => setActiveTab('statcards')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
@@ -127,12 +155,15 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 1: Stat Cards Showcase */}
-        {activeTab === 'statcards' ? (
+        {/* Tab 1: Tracker View */}
+        {activeTab === 'tracker' && isTrackerEnabled ? (
+          <InvestmentTracker rates={ratesData?.rates || []} />
+        ) : activeTab === 'statcards' ? (
           <StatCardShowcase result={result} />
         ) : (
           /* Tab 2: Planner 2-Step Layout: Step 1 (Insert Data) & Step 2 (Showcase Result) */
           <div className="space-y-6">
+
             {/* 2-Step Stepper Progress Bar */}
             <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-lg transition-colors">
               <div className="flex items-center justify-between max-w-xl mx-auto relative">

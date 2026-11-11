@@ -1,13 +1,16 @@
 import React from 'react';
-import { ShieldCheck, Calendar, SlidersHorizontal, Sparkles, Sun, Moon } from 'lucide-react';
+import { ShieldCheck, Calendar, SlidersHorizontal, Sparkles, Sun, Moon, Wallet } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
 interface HeaderProps {
   quarterTag: string;
   onOpenRates: () => void;
+  onNavigateTracker?: () => void;
+  isTrackerEnabled?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ quarterTag, onOpenRates }) => {
+export const Header: React.FC<HeaderProps> = ({ quarterTag, onOpenRates, onNavigateTracker, isTrackerEnabled }) => {
+
   const { theme, toggleTheme } = useTheme();
 
   return (
@@ -34,6 +37,16 @@ export const Header: React.FC<HeaderProps> = ({ quarterTag, onOpenRates }) => {
             <span>Rates: <strong className="text-slate-900 dark:text-white">{quarterTag}</strong></span>
           </div>
 
+          {onNavigateTracker && isTrackerEnabled && (
+            <button
+              onClick={onNavigateTracker}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-300 transition-colors shadow-sm cursor-pointer"
+            >
+              <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Investments</span>
+            </button>
+          )}
+
           <button
             onClick={onOpenRates}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors shadow-sm cursor-pointer"
@@ -41,6 +54,7 @@ export const Header: React.FC<HeaderProps> = ({ quarterTag, onOpenRates }) => {
             <SlidersHorizontal className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
             <span>Rate Config</span>
           </button>
+
 
           {/* Light / Dark Mode Toggle */}
           <button

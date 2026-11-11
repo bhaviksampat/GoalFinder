@@ -112,30 +112,46 @@ export async function generatePortfolioPdf(result: RecommendationResult): Promis
   doc.roundedRect(margin, currentY, contentWidth, 34, 2.5, 2.5, 'FD');
 
   // Inner KPI grid: 4 columns
+  const isLumpSum = result.investmentType === 'LumpSum' || result.goal.investmentType === 'LumpSum';
+  const isBoth = result.investmentType === 'Both' || result.goal.investmentType === 'Both';
   const kpiY = currentY + 7;
   const colWidth = contentWidth / 4;
 
-  // KPI 1: Required Monthly SIP
+  // KPI 1: Required Monthly SIP or Direct Lump Sum
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(5, 150, 105); // Emerald-600
-  doc.text('REQUIRED MONTHLY SIP', margin + 4, kpiY);
+  doc.text(isLumpSum ? 'DIRECT LUMP SUM' : 'REQUIRED MONTHLY SIP', margin + 4, kpiY);
   doc.setFontSize(13);
   doc.setTextColor(15, 23, 42);
-  doc.text(formatPdfINR(result.requiredMonthlySip), margin + 4, kpiY + 6.5);
+  doc.text(
+    isLumpSum
+      ? formatPdfINR(result.directLumpSumInvested ?? result.goal.lumpSumAmount ?? 0)
+      : formatPdfINR(result.requiredMonthlySip),
+    margin + 4,
+    kpiY + 6.5
+  );
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);
-  doc.text('Fully funds target corpus', margin + 4, kpiY + 11);
+  doc.text(isLumpSum ? 'One-time portfolio investment' : 'Fully funds target corpus', margin + 4, kpiY + 11);
 
-  // KPI 2: Target Corpus
+  // KPI 2: Target Corpus / Projected Value
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('TARGET CORPUS', margin + colWidth + 4, kpiY);
+  doc.text(isLumpSum ? 'PROJECTED VALUE' : 'TARGET CORPUS', margin + colWidth + 4, kpiY);
   doc.setFontSize(13);
   doc.setTextColor(15, 23, 42);
-  doc.text(formatPdfCurrency(result.targetAmount), margin + colWidth + 4, kpiY + 6.5);
+  doc.text(
+    formatPdfCurrency(
+      isLumpSum
+        ? (result.projectedMaturityCorpus ?? result.lumpSumFutureValue ?? result.targetAmount)
+        : result.targetAmount
+    ),
+    margin + colWidth + 4,
+    kpiY + 6.5
+  );
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);
@@ -173,8 +189,9 @@ export async function generatePortfolioPdf(result: RecommendationResult): Promis
 
   doc.setFontSize(7.5);
   doc.setTextColor(71, 85, 105);
-  const goalText = `Goal: ${getGoalLabel(result.goal.goalType)}  |  Risk Mode: ${result.goal.riskMode}  |  Tax Profile: ${result.goal.userTaxSlabPercent}% Slab (${result.goal.taxRegime} Regime)`;
-  const savingsText = result.currentSavingsLumpSum > 0
+  const investmentModeText = isLumpSum ? 'Lump Sum Only' : (isBoth ? 'Both (Lump Sum + SIP)' : 'Monthly SIP');
+  const goalText = `Goal: ${getGoalLabel(result.goal.goalType)}  |  Mode: ${investmentModeText}  |  Risk: ${result.goal.riskMode}  |  Tax: ${result.goal.userTaxSlabPercent}% Slab`;
+  const savingsText = result.currentSavingsLumpSum > 0 && !isLumpSum
     ? `  |  Current Savings Offset: ${formatPdfCurrency(result.currentSavingsLumpSum)} (grows to ${formatPdfCurrency(result.lumpSumFutureValue)})`
     : '';
   doc.text(goalText + savingsText, margin + 4, currentY + 28);
@@ -185,7 +202,13 @@ export async function generatePortfolioPdf(result: RecommendationResult): Promis
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(15, 23, 42);
-  doc.text('1. Recommended Instrument Allocation & Monthly SIP Schedule', margin, currentY);
+  doc.text(
+    isLumpSum
+      ? '1. Recommended Instrument Allocation & Lump Sum Schedule'
+      : '1. Recommended Instrument Allocation & Monthly SIP Schedule',
+    margin,
+    currentY
+  );
 
   currentY += 2;
 
@@ -193,7 +216,7 @@ export async function generatePortfolioPdf(result: RecommendationResult): Promis
   const tableHeaders = [
     '#',
     'Instrument Name & Strategy',
-    'Monthly SIP',
+    isLumpSum ? 'Lump Sum' : (isBoth ? 'SIP / Upfront' : 'Monthly SIP'),
     'Split',
     'Gross Rate',
     'Post-Tax',
@@ -201,22 +224,35 @@ export async function generatePortfolioPdf(result: RecommendationResult): Promis
     'Lock-in / Liquidity',
   ];
 
-  const tableRows = result.recommendations.map((rec) => [
-    `#${rec.rank}`,
-    rec.instrument.name,
-    formatPdfINR(rec.monthlySipAmount),
-    `${rec.allocationPercent}%`,
-    `${rec.nominalRate.toFixed(2)}%`,
-    `${rec.postTaxRate.toFixed(2)}%`,
-    rec.instrument.isSection80CEligible ? 'Eligible (80C)' : 'N/A',
-    rec.instrument.lockInMonths > 0 ? `${rec.instrument.lockInMonths} Mo Lock-in` : 'Open / High Liquidity',
-  ]);
+  const tableRows = result.recommendations.map((rec) => {
+    let amountDisplay = formatPdfINR(rec.monthlySipAmount);
+    if (isLumpSum) {
+      amountDisplay = formatPdfINR(rec.lumpSumAmount || 0);
+    } else if (isBoth) {
+      amountDisplay = `${formatPdfINR(rec.monthlySipAmount)}/mo + ${formatPdfINR(rec.lumpSumAmount || 0)}`;
+    }
+
+    return [
+      `#${rec.rank}`,
+      rec.instrument.name,
+      amountDisplay,
+      `${rec.allocationPercent}%`,
+      `${rec.nominalRate.toFixed(2)}%`,
+      `${rec.postTaxRate.toFixed(2)}%`,
+      rec.instrument.isSection80CEligible ? 'Eligible (80C)' : 'N/A',
+      rec.instrument.lockInMonths > 0 ? `${rec.instrument.lockInMonths} Mo Lock-in` : 'Open / High Liquidity',
+    ];
+  });
 
   // Append Total Row
+  const totalAmountDisplay = isLumpSum
+    ? formatPdfINR(result.directLumpSumInvested ?? result.goal.lumpSumAmount ?? 0)
+    : formatPdfINR(result.requiredMonthlySip);
+
   tableRows.push([
     'TOTAL',
-    'Consolidated Portfolio Monthly SIP',
-    formatPdfINR(result.requiredMonthlySip),
+    isLumpSum ? 'Consolidated Direct Lump Sum Allocation' : 'Consolidated Portfolio Monthly SIP',
+    totalAmountDisplay,
     '100%',
     `${result.blendedAnnualReturn.toFixed(2)}%`,
     `${result.blendedPostTaxReturn.toFixed(2)}%`,

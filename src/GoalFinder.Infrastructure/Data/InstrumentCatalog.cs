@@ -226,10 +226,24 @@ public static class InstrumentCatalog
             liquidityNotes: "T+1 redemption. Open-ended mutual fund."
         ),
 
-        // ----------------------- 4. Hybrid Mutual Funds (Balanced Risk) -----------------------
+        // ----------------------- 4. Hybrid Mutual Funds (Balanced Risk & Tax Optimization) -----------------------
+        new Instrument(
+            id: InstrumentId.ArbitrageFund,
+            name: "Arbitrage Mutual Fund",
+            category: InstrumentCategory.HybridFunds,
+            riskTier: RiskTier.Tier1_Low,
+            lockInMonths: 0,
+            isSection80CEligible: false,
+            maxMonthlyInvestment: null,
+            minMonthlyInvestment: 500m,
+            description: "Low-risk hybrid fund exploiting cash-futures price differentials with equity tax advantage. Ideal alternative to bank FDs and liquid funds for high-tax slabs.",
+            taxNotes: "Equity tax treatment: LTCG 12.5% (>12 months) above ₹1.25L exemption, STCG 20%. Significantly beats bank deposits post-tax for 20%–30% slabs.",
+            liquidityNotes: "Open-ended (T+2 redemption). Typically has 15–30 day exit load (0.25%–0.50%), no statutory lock-in."
+        ),
         new Instrument(
             id: InstrumentId.BalancedAdvantageFund,
             name: "Balanced Advantage Fund (Dynamic Asset Allocation)",
+
             category: InstrumentCategory.HybridFunds,
             riskTier: RiskTier.Tier2_Moderate,
             lockInMonths: 0,

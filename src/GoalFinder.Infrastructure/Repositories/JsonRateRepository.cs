@@ -126,7 +126,9 @@ public class JsonRateRepository : IRateRepository
         _rates[InstrumentId.LiquidFund] = new EffectiveRate { InstrumentId = InstrumentId.LiquidFund, RatePercent = 6.6m, QuarterTag = "Jul–Sep 2026", Source = "Money Market" };
         _rates[InstrumentId.DebtMutualFund_Short] = new EffectiveRate { InstrumentId = InstrumentId.DebtMutualFund_Short, RatePercent = 7.2m, QuarterTag = "Jul–Sep 2026", Source = "AMFI YTM" };
         _rates[InstrumentId.CorporateBondFund] = new EffectiveRate { InstrumentId = InstrumentId.CorporateBondFund, RatePercent = 7.4m, QuarterTag = "Jul–Sep 2026", Source = "Corporate Bond YTM" };
+        _rates[InstrumentId.ArbitrageFund] = new EffectiveRate { InstrumentId = InstrumentId.ArbitrageFund, RatePercent = 7.1m, QuarterTag = "Jul–Sep 2026", Source = "Arbitrage Category 1-Yr Average" };
         _rates[InstrumentId.BalancedAdvantageFund] = new EffectiveRate { InstrumentId = InstrumentId.BalancedAdvantageFund, RatePercent = 10.2m, QuarterTag = "Jul–Sep 2026", Source = "BAF Category CAGR" };
+
         _rates[InstrumentId.AggressiveHybridFund] = new EffectiveRate { InstrumentId = InstrumentId.AggressiveHybridFund, RatePercent = 11.2m, QuarterTag = "Jul–Sep 2026", Source = "Hybrid CAGR" };
         _rates[InstrumentId.MultiAssetAllocationFund] = new EffectiveRate { InstrumentId = InstrumentId.MultiAssetAllocationFund, RatePercent = 10.5m, QuarterTag = "Jul–Sep 2026", Source = "Multi-Asset CAGR" };
         _rates[InstrumentId.IndexFund_Nifty50] = new EffectiveRate { InstrumentId = InstrumentId.IndexFund_Nifty50, RatePercent = 11.8m, QuarterTag = "Jul–Sep 2026", Source = "Nifty 50 CAGR" };

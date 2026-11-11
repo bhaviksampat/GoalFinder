@@ -24,3 +24,23 @@ public interface IRecommendationService
     Task<ScenarioComparisonResponseDto> GetHorizonScenariosAsync(ScenarioRequestDto request, CancellationToken ct = default);
 }
 
+public interface IInvestmentRepository
+{
+    Task<IReadOnlyList<UserInvestment>> GetAllAsync(CancellationToken ct = default);
+    Task<UserInvestment?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<UserInvestment> CreateAsync(UserInvestment investment, CancellationToken ct = default);
+    Task<UserInvestment?> UpdateAsync(UserInvestment investment, CancellationToken ct = default);
+    Task<bool> DeleteAsync(Guid id, CancellationToken ct = default);
+}
+
+public interface IInvestmentService
+{
+    Task<IReadOnlyList<InvestmentResponseDto>> GetAllAsync(string? userName = null, GoalType? goalTag = null, InvestmentStatus? status = null, CancellationToken ct = default);
+    Task<InvestmentResponseDto?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<InvestmentDashboardDto> GetDashboardAsync(CancellationToken ct = default);
+    Task<InvestmentResponseDto> CreateAsync(CreateInvestmentDto dto, CancellationToken ct = default);
+    Task<InvestmentResponseDto?> UpdateAsync(Guid id, UpdateInvestmentDto dto, CancellationToken ct = default);
+    Task<bool> DeleteAsync(Guid id, CancellationToken ct = default);
+}
+
+

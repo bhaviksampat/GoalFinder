@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { GoalContext, GoalPreset, GoalType, RiskMode, ScenarioResult } from '../types';
 import { formatLakhsCrores, monthsToYearsLabel } from '../utils/formatters';
-import { Target, Clock, Sparkles, Shield, Scale, TrendingUp, Layers, Wand2 } from 'lucide-react';
+import { Target, Clock, Sparkles, Shield, Scale, TrendingUp, Layers, Wand2, Coins, Repeat, ArrowRightLeft } from 'lucide-react';
 import { SmartHorizonPanel } from './SmartHorizonPanel';
 
 
@@ -20,7 +20,11 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
   onSubmit,
   isLoading,
 }) => {
-  const [horizonMode, setHorizonMode] = useState<'duration' | 'date' | 'smart'>('duration');
+  const [horizonMode, setHorizonMode] = useState<'duration' | 'date' | 'smart'>(() => {
+    if (context.targetDate) return 'date';
+    if (context.inferredScenario) return 'smart';
+    return 'duration';
+  });
   const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
   const [customEquityMode, setCustomEquityMode] = useState<boolean>(context.desiredEquityPercent !== undefined);
 
@@ -29,6 +33,14 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
   const isBalancedAllowed = context.horizonMonths >= 36 && !isEmergency; // 3+ years
   const isGrowthAllowed = context.horizonMonths >= 60 && !isEmergency;   // 5+ years
 
+  const calculateDateFromMonths = (monthsCount: number): string => {
+    const d = new Date();
+    const totalMonths = d.getMonth() + 1 + monthsCount;
+    const targetYear = d.getFullYear() + Math.floor((totalMonths - 1) / 12);
+    const targetMonth = ((totalMonths - 1) % 12) + 1;
+    return `${targetYear}-${String(targetMonth).padStart(2, '0')}-01`;
+  };
+
   const handleSelectScenario = (sc: ScenarioResult) => {
     onChange({
       ...context,
@@ -36,8 +48,25 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
       riskMode: sc.riskMode,
       inferredScenario: sc.scenarioKey,
       desiredEquityPercent: undefined,
+      targetDate: undefined,
     });
     setHorizonMode('duration');
+  };
+
+  const handleSwitchToDuration = () => {
+    setHorizonMode('duration');
+    onChange({
+      ...context,
+      targetDate: undefined,
+    });
+  };
+
+  const handleSwitchToDate = () => {
+    setHorizonMode('date');
+    if (!context.targetDate) {
+      const defaultDate = calculateDateFromMonths(context.horizonMonths);
+      handleDateChange(defaultDate.slice(0, 7));
+    }
   };
 
   const handleGoalChange = (newType: GoalType) => {
@@ -54,6 +83,8 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
       nextMode = 'Safe';
     }
 
+    const nextTargetDate = horizonMode === 'date' ? calculateDateFromMonths(defaultMonths) : undefined;
+
     onChange({
       ...context,
       goalType: newType,
@@ -62,9 +93,9 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
       hasDaughterUnder10: newType === 'ChildEducationMarriage' ? context.hasDaughterUnder10 : false,
       desiredEquityPercent: isEmerg ? 0 : context.desiredEquityPercent,
       inferredScenario: undefined,
+      targetDate: nextTargetDate,
     });
   };
-
 
   const handleAmountAdd = (addLakhs: number) => {
     const current = context.targetAmount || 0;
@@ -74,22 +105,50 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
     });
   };
 
+  const handleLumpSumAdd = (addLakhs: number) => {
+    const current = context.lumpSumAmount || 0;
+    const next = current + addLakhs * 100000;
+    onChange({
+      ...context,
+      lumpSumAmount: next,
+      targetAmount: (context.investmentType || 'Sip') === 'LumpSum' ? Math.max(context.targetAmount, next) : context.targetAmount,
+    });
+  };
+
   const handleDateChange = (dateStr: string) => {
-    if (!dateStr) return;
-    const target = new Date(dateStr);
+    if (!dateStr || !dateStr.trim()) {
+      onChange({
+        ...context,
+        targetDate: undefined,
+      });
+      return;
+    }
+
+    const parts = dateStr.trim().split('-');
+    if (parts.length < 2) return;
+    const targetYear = parseInt(parts[0], 10);
+    const targetMonth = parseInt(parts[1], 10);
+    if (isNaN(targetYear) || isNaN(targetMonth) || targetMonth < 1 || targetMonth > 12) return;
+
     const now = new Date();
-    const months = (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth());
+    const nowYear = now.getFullYear();
+    const nowMonth = now.getMonth() + 1; // 1-12
+
+    const months = (targetYear - nowYear) * 12 + (targetMonth - nowMonth);
     const validMonths = Math.max(1, months);
 
     let nextMode = context.riskMode;
     if (validMonths < 36) nextMode = 'Safe';
     else if (validMonths < 60 && nextMode === 'Growth') nextMode = 'Balanced';
 
+    const normalizedDate = `${targetYear}-${String(targetMonth).padStart(2, '0')}-01`;
+
     onChange({
       ...context,
-      targetDate: dateStr,
+      targetDate: normalizedDate,
       horizonMonths: validMonths,
       riskMode: nextMode,
+      inferredScenario: undefined,
     });
   };
 
@@ -118,6 +177,9 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (horizonMode === 'date' && !context.targetDate) {
+          return;
+        }
         onSubmit();
       }}
       className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-md dark:shadow-xl space-y-6"
@@ -160,66 +222,331 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
         )}
       </div>
 
-      {/* 2. Target Amount */}
-      <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-            <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            2. Target Corpus Amount
-          </label>
-          <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-            {formatLakhsCrores(context.targetAmount)}
-          </span>
-        </div>
+      {/* 2. Investment Method & Corpus */}
+      <div className="space-y-3">
+        {/* Investment Mode Toggle */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+              <Coins className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              2. Investment Method
+            </label>
+            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              {(context.investmentType || 'Sip') === 'Sip'
+                ? 'Monthly Recurring'
+                : (context.investmentType || 'Sip') === 'LumpSum'
+                ? 'Direct One-Time'
+                : 'Hybrid (Upfront + Monthly)'}
+            </span>
+          </div>
 
-        <div className="relative">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-base">
-            ₹
-          </span>
-          <input
-            type="number"
-            min={10000}
-            step={10000}
-            value={context.targetAmount || ''}
-            onChange={(e) =>
-              onChange({
-                ...context,
-                targetAmount: Math.max(0, parseFloat(e.target.value) || 0),
-              })
-            }
-            className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold text-base focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
-            placeholder="e.g. 25,00,000"
-            required
-          />
-        </div>
-
-        {/* Quick Amount Chips */}
-        <div className="flex flex-wrap items-center gap-1.5 mt-2">
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mr-1">Quick add:</span>
-          {[
-            { label: '+₹5 Lakhs', val: 5 },
-            { label: '+₹10 Lakhs', val: 10 },
-            { label: '+₹25 Lakhs', val: 25 },
-            { label: '+₹50 Lakhs', val: 50 },
-            { label: '+₹1 Crore', val: 100 },
-          ].map((chip) => (
+          <div className="grid grid-cols-3 gap-2 bg-slate-100 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
             <button
-              key={chip.label}
               type="button"
-              onClick={() => handleAmountAdd(chip.val)}
-              className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+              onClick={() =>
+                onChange({
+                  ...context,
+                  investmentType: 'Sip',
+                })
+              }
+              className={`py-2 px-2 rounded-lg font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all cursor-pointer text-center ${
+                (!context.investmentType || context.investmentType === 'Sip')
+                  ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-xs border border-emerald-500/40'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              {chip.label}
+              <Repeat className="w-3.5 h-3.5 shrink-0" />
+              <span>Monthly SIP</span>
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => onChange({ ...context, targetAmount: 2500000 })}
-            className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 transition-colors ml-auto cursor-pointer"
-          >
-            Reset ₹25L
-          </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const ls = context.lumpSumAmount && context.lumpSumAmount > 0 ? context.lumpSumAmount : 500000;
+                onChange({
+                  ...context,
+                  investmentType: 'LumpSum',
+                  lumpSumAmount: ls,
+                  targetAmount: Math.max(context.targetAmount, ls),
+                });
+              }}
+              className={`py-2 px-2 rounded-lg font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all cursor-pointer text-center ${
+                context.investmentType === 'LumpSum'
+                  ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs border border-teal-500/40'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Coins className="w-3.5 h-3.5 shrink-0" />
+              <span>Direct Lump Sum</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const ls = context.lumpSumAmount && context.lumpSumAmount > 0 ? context.lumpSumAmount : 200000;
+                onChange({
+                  ...context,
+                  investmentType: 'Both',
+                  lumpSumAmount: ls,
+                });
+              }}
+              className={`py-2 px-2 rounded-lg font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all cursor-pointer text-center ${
+                context.investmentType === 'Both'
+                  ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs border border-indigo-500/40'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>Both (Lump Sum + SIP)</span>
+            </button>
+          </div>
         </div>
+
+        {/* Dynamic Inputs based on investment method */}
+        {/* Case A: LumpSum Mode */}
+        {context.investmentType === 'LumpSum' && (
+          <div className="bg-teal-50/60 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-800/60 p-3.5 rounded-xl space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-teal-900 dark:text-teal-200 flex items-center gap-1.5">
+                <Coins className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                Lump Sum Amount to Invest Directly
+              </label>
+              <span className="text-sm font-black text-teal-700 dark:text-teal-300">
+                {formatLakhsCrores(context.lumpSumAmount || 0)}
+              </span>
+            </div>
+
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-base">
+                ₹
+              </span>
+              <input
+                type="number"
+                min={10000}
+                step={10000}
+                value={context.lumpSumAmount || ''}
+                onChange={(e) => {
+                  const val = Math.max(0, parseFloat(e.target.value) || 0);
+                  onChange({
+                    ...context,
+                    lumpSumAmount: val,
+                    targetAmount: Math.max(context.targetAmount, val),
+                  });
+                }}
+                className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-teal-300 dark:border-teal-700 text-slate-900 dark:text-white font-semibold text-base focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition-colors"
+                placeholder="e.g. 10,00,000"
+                required
+              />
+            </div>
+
+            {/* Quick Lump Sum Chips */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span className="text-[11px] text-teal-800 dark:text-teal-300 mr-1 font-medium">Quick add:</span>
+              {[
+                { label: '+₹1 Lakh', val: 1 },
+                { label: '+₹5 Lakhs', val: 5 },
+                { label: '+₹10 Lakhs', val: 10 },
+                { label: '+₹25 Lakhs', val: 25 },
+                { label: '+₹50 Lakhs', val: 50 },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => handleLumpSumAdd(chip.val)}
+                  className="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-teal-100 dark:bg-teal-900/60 dark:hover:bg-teal-800 border border-teal-200 dark:border-teal-700 text-teal-900 dark:text-teal-200 transition-colors cursor-pointer"
+                >
+                  {chip.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...context,
+                    lumpSumAmount: 1000000,
+                    targetAmount: 1000000,
+                  })
+                }
+                className="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-teal-100 dark:bg-teal-900/40 dark:hover:bg-teal-800 border border-teal-200 dark:border-teal-700 text-teal-700 dark:text-teal-300 transition-colors ml-auto cursor-pointer"
+              >
+                Reset ₹10L
+              </button>
+            </div>
+            <p className="text-[11px] text-teal-700 dark:text-teal-300/80 m-0">
+              💡 Entire lump sum is allocated directly across top-ranked instruments and compounded over your time horizon with zero monthly SIP commitment.
+            </p>
+          </div>
+        )}
+
+        {/* Case B: Both Mode */}
+        {context.investmentType === 'Both' && (
+          <div className="space-y-3 bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/60 p-3.5 rounded-xl">
+            {/* Lump Sum Part */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                  <Coins className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  1. Upfront Lump Sum Investment
+                </label>
+                <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                  {formatLakhsCrores(context.lumpSumAmount || 0)}
+                </span>
+              </div>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-base">
+                  ₹
+                </span>
+                <input
+                  type="number"
+                  min={10000}
+                  step={10000}
+                  value={context.lumpSumAmount || ''}
+                  onChange={(e) =>
+                    onChange({
+                      ...context,
+                      lumpSumAmount: Math.max(0, parseFloat(e.target.value) || 0),
+                    })
+                  }
+                  className="w-full pl-8 pr-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 text-slate-900 dark:text-white font-semibold text-base focus:border-indigo-500 focus:outline-none"
+                  placeholder="e.g. 5,00,000"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { label: '+₹1L', val: 1 },
+                  { label: '+₹2L', val: 2 },
+                  { label: '+₹5L', val: 5 },
+                  { label: '+₹10L', val: 10 },
+                ].map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => handleLumpSumAdd(chip.val)}
+                    className="text-[10px] px-2 py-0.5 rounded bg-white dark:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-700 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Target Corpus Part */}
+            <div className="space-y-1.5 pt-2 border-t border-indigo-200/60 dark:border-indigo-800/50">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                  <Target className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  2. Total Target Maturity Corpus
+                </label>
+                <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                  {formatLakhsCrores(context.targetAmount)}
+                </span>
+              </div>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-base">
+                  ₹
+                </span>
+                <input
+                  type="number"
+                  min={10000}
+                  step={10000}
+                  value={context.targetAmount || ''}
+                  onChange={(e) =>
+                    onChange({
+                      ...context,
+                      targetAmount: Math.max(0, parseFloat(e.target.value) || 0),
+                    })
+                  }
+                  className="w-full pl-8 pr-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 text-slate-900 dark:text-white font-semibold text-base focus:border-indigo-500 focus:outline-none"
+                  placeholder="e.g. 25,00,000"
+                  required
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { label: '+₹5 Lakhs', val: 5 },
+                  { label: '+₹10 Lakhs', val: 10 },
+                  { label: '+₹25 Lakhs', val: 25 },
+                ].map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => handleAmountAdd(chip.val)}
+                    className="text-[10px] px-2 py-0.5 rounded bg-white dark:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-700 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-indigo-700 dark:text-indigo-300/80 m-0 pt-1">
+                ✨ Your upfront lump sum will be invested and compound over time; required monthly SIP will be computed to bridge any remaining gap.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Case C: Sip Only (Standard) */}
+        {(!context.investmentType || context.investmentType === 'Sip') && (
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                Target Corpus Amount
+              </label>
+              <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                {formatLakhsCrores(context.targetAmount)}
+              </span>
+            </div>
+
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-base">
+                ₹
+              </span>
+              <input
+                type="number"
+                min={10000}
+                step={10000}
+                value={context.targetAmount || ''}
+                onChange={(e) =>
+                  onChange({
+                    ...context,
+                    targetAmount: Math.max(0, parseFloat(e.target.value) || 0),
+                  })
+                }
+                className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold text-base focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
+                placeholder="e.g. 25,00,000"
+                required
+              />
+            </div>
+
+            {/* Quick Amount Chips */}
+            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 mr-1">Quick add:</span>
+              {[
+                { label: '+₹5 Lakhs', val: 5 },
+                { label: '+₹10 Lakhs', val: 10 },
+                { label: '+₹25 Lakhs', val: 25 },
+                { label: '+₹50 Lakhs', val: 50 },
+                { label: '+₹1 Crore', val: 100 },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => handleAmountAdd(chip.val)}
+                  className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+                >
+                  {chip.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => onChange({ ...context, targetAmount: 2500000 })}
+                className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 transition-colors ml-auto cursor-pointer"
+              >
+                Reset ₹25L
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 3. Horizon Selection */}
@@ -232,7 +559,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
           <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
             <button
               type="button"
-              onClick={() => setHorizonMode('duration')}
+              onClick={handleSwitchToDuration}
               className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                 horizonMode === 'duration'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-xs'
@@ -243,7 +570,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setHorizonMode('date')}
+              onClick={handleSwitchToDate}
               className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                 horizonMode === 'date'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-xs'
@@ -307,6 +634,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                   horizonMonths: m,
                   riskMode: nextMode,
                   inferredScenario: undefined,
+                  targetDate: undefined,
                 });
               }}
               className="w-full accent-emerald-500 h-2 bg-slate-300 dark:bg-slate-700 rounded-lg cursor-pointer"
@@ -321,21 +649,26 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
           </div>
         ) : (
           <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/60 space-y-2">
-            <label className="text-xs text-slate-700 dark:text-slate-300 block">
-              Choose target milestone date (e.g., child turns 18, wedding date):
+            <label className="text-xs text-slate-700 dark:text-slate-300 block font-medium">
+              Choose target milestone date (e.g., child turns 18, wedding date, maturity target):
             </label>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <input
                 type="month"
-                min={new Date().toISOString().slice(0, 7)}
-                value={context.targetDate || ''}
+                min={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`}
+                value={context.targetDate ? context.targetDate.slice(0, 7) : ''}
                 onChange={(e) => handleDateChange(e.target.value)}
                 className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-emerald-500 focus:outline-none"
               />
               <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
-                = {monthsToYearsLabel(context.horizonMonths)}
+                = {monthsToYearsLabel(context.horizonMonths)} ({context.horizonMonths} monthly contributions)
               </span>
             </div>
+            {!context.targetDate && (
+              <p className="text-[11px] text-amber-600 dark:text-amber-400 m-0">
+                Please select a future target month and year.
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -671,15 +1004,27 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
       {/* Submit Button */}
       <button
         type="submit"
-        disabled={isLoading || !context.targetAmount || context.targetAmount <= 0}
+        disabled={
+          isLoading ||
+          (context.investmentType === 'LumpSum'
+            ? !context.lumpSumAmount || context.lumpSumAmount <= 0
+            : !context.targetAmount || context.targetAmount <= 0) ||
+          (horizonMode === 'date' && !context.targetDate)
+        }
         className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-600 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         {isLoading ? (
-          <span>Computing Portfolio & Mutual Fund SIPs...</span>
+          <span>Computing Portfolio Allocation...</span>
         ) : (
           <>
             <Sparkles className="w-4 h-4" />
-            <span>Generate Portfolio & Monthly SIP Split</span>
+            <span>
+              {context.investmentType === 'LumpSum'
+                ? 'Generate Lump Sum Portfolio Allocation'
+                : context.investmentType === 'Both'
+                ? 'Generate Lump Sum + SIP Portfolio Plan'
+                : 'Generate Portfolio & Monthly SIP Split'}
+            </span>
           </>
         )}
       </button>

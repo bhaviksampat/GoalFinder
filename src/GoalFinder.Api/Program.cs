@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GoalFinder.Application.Common;
 using GoalFinder.Application.Interfaces;
 using GoalFinder.Application.Services;
 using GoalFinder.Domain.Services;
@@ -6,11 +7,13 @@ using GoalFinder.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add controllers with JSON string enum conversion and camelCase
+// Add controllers with JSON string enum conversion, flexible DateTime converter, and camelCase
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.JsonSerializerOptions.Converters.Add(new FlexibleNullableDateTimeConverter());
+        options.JsonSerializerOptions.Converters.Add(new FlexibleDateTimeConverter());
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
     });
 
@@ -35,9 +38,12 @@ builder.Services.AddScoped<RecommendationEngine>();
 
 // Infrastructure
 builder.Services.AddSingleton<IRateRepository, JsonRateRepository>();
+builder.Services.AddSingleton<IInvestmentRepository, JsonInvestmentRepository>();
 
 // Application services
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
+builder.Services.AddScoped<IInvestmentService, InvestmentService>();
+
 
 var app = builder.Build();
 

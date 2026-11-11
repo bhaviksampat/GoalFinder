@@ -13,11 +13,14 @@ public class GoalContext
     public decimal UserTaxSlabPercent { get; set; } = 15m; // e.g., 0, 5, 10, 15, 20, 25, 30
     public decimal? DesiredEquityPercent { get; set; } // e.g. 0 to 80% custom equity target
     public decimal CurrentSavings { get; set; } = 0m;
+    public string InvestmentType { get; set; } = "Sip"; // "Sip", "LumpSum", "Both"
+    public decimal LumpSumAmount { get; set; } = 0m;
     public bool HasDaughterUnder10 { get; set; }
     public int? ChildCurrentAge { get; set; }
     public bool IsSeniorCitizen { get; set; }
     public bool IsSalaried { get; set; } = true;
 }
+
 
 public class GoalPreset
 {
