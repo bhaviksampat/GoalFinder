@@ -73,6 +73,8 @@ describe('Header, Footer & ScoreBreakdownModal', () => {
     expect(screen.getByText('Bhavik Sampat')).toBeInTheDocument();
     const githubLink = screen.getByRole('link', { name: /GitHub/i });
     expect(githubLink).toHaveAttribute('href', 'https://github.com/bhaviksampat');
+    const linkedinLink = screen.getByRole('link', { name: /LinkedIn/i });
+    expect(linkedinLink).toHaveAttribute('href', 'https://www.linkedin.com/in/bhaviksampat/');
     await user.click(screen.getByRole('button', { name: /Inspect Central Rates Config/i }));
     expect(onOpenRates).toHaveBeenCalledTimes(1);
   });
