@@ -116,7 +116,7 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
       setNotes(existingInvestment.notes || '');
       setStatus(existingInvestment.status);
     } else {
-      setUserName(existingUsers.length > 0 ? existingUsers[0] : 'Bhavik');
+      setUserName(existingUsers.length > 0 ? existingUsers[0] : 'Investor A');
       setInstrumentType('PPF');
       setPlatform('SBI');
       setInvestedAmount(100000);
@@ -249,7 +249,7 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
               required
               value={userName}
               onChange={(e) => setUserName(e.target.value)}
-              placeholder="e.g. Bhavik, Priya, Rajesh"
+              placeholder="e.g. Investor A, Investor B"
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
             />
             {existingUsers.length > 0 && (

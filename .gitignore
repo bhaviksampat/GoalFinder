@@ -79,3 +79,7 @@ project.assets.json
 Thumbs.db
 ehthumbs.db
 desktop.ini
+
+## Personal Portfolio Ledger data (keep local only)
+**/Configuration/investments.json
+investments.json

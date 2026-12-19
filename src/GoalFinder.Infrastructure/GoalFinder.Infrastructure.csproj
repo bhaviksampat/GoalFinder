@@ -20,7 +20,7 @@
     <None Update="Configuration\rates-config.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Configuration\investments.json">
+    <None Update="Configuration\investments.json" Condition="Exists('Configuration\investments.json')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
