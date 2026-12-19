@@ -64,12 +64,15 @@ describe('Header, Footer & ScoreBreakdownModal', () => {
     expect(screen.queryByRole('button', { name: /Portfolio Ledger/i })).not.toBeInTheDocument();
   });
 
-  it('RatesFooter renders freshness banner and opens modal on click', async () => {
+  it('RatesFooter renders freshness banner, author credit, GitHub link, and opens modal on click', async () => {
     const user = userEvent.setup();
     const onOpenRates = vi.fn();
     render(<RatesFooter freshnessInfo="Baseline Q3 2026" onOpenRates={onOpenRates} />);
 
     expect(screen.getByText('Baseline Q3 2026')).toBeInTheDocument();
+    expect(screen.getByText('Bhavik Sampat')).toBeInTheDocument();
+    const githubLink = screen.getByRole('link', { name: /GitHub/i });
+    expect(githubLink).toHaveAttribute('href', 'https://github.com/bhaviksampat');
     await user.click(screen.getByRole('button', { name: /Inspect Central Rates Config/i }));
     expect(onOpenRates).toHaveBeenCalledTimes(1);
   });
