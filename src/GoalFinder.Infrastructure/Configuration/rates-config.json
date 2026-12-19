@@ -1,7 +1,43 @@
 {
   "QuarterTag": "Jul\u2013Sep 2026",
-  "FreshnessInfo": "Rates last verified: Jul\u2013Sep 2026 Quarter (Small-savings rates review: 30 Sept 2026)",
+  "FreshnessInfo": "Live sync 06 Dec 2026 06:30 UTC \u00B7 18 Live (AMFI 5Y CAGR) \u00B7 15 Default",
   "Rates": [
+    {
+      "InstrumentId": "PhysicalGold",
+      "RatePercent": 20.33,
+      "EffectiveFrom": "0001-01-01T00:00:00",
+      "EffectiveTo": null,
+      "Compounding": "Annually",
+      "Source": "AMFI 5Y CAGR \u00B7 Gold 5Y CAGR Benchmark (AMFI Gold FoF) (#119132)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
+    },
+    {
+      "InstrumentId": "GeneralMutualFund",
+      "RatePercent": 7.5,
+      "EffectiveFrom": "0001-01-01T00:00:00",
+      "EffectiveTo": null,
+      "Compounding": "Annually",
+      "Source": "General MF Portfolio 7\u20138% XIRR",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Fixed 7\u20138% XIRR tracker default (legacy blended MF bucket)"
+    },
+    {
+      "InstrumentId": "Stocks",
+      "RatePercent": 10.89,
+      "EffectiveFrom": "0001-01-01T00:00:00",
+      "EffectiveTo": null,
+      "Compounding": "Annually",
+      "Source": "AMFI 5Y CAGR \u00B7 Nifty 500 Equity Benchmark (AMFI) (#147625)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
+    },
     {
       "InstrumentId": "PPF",
       "RatePercent": 7.1,
@@ -9,7 +45,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "MoF Circular",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "EPF_VPF",
@@ -18,7 +57,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "EPFO",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "SukanyaSamriddhi",
@@ -27,7 +69,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "MoF Circular",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "NSC_5Yr",
@@ -36,7 +81,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "MoF Circular",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "SCSS",
@@ -45,7 +93,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "MoF Circular",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "PostOfficeTD_5Yr",
@@ -54,7 +105,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "DoP Table",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "PostOfficeMIS",
@@ -63,7 +117,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "DoP Table",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "KVP",
@@ -72,7 +129,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "DoP Table",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "GSecs_RetailDirect",
@@ -81,7 +141,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "RBI Benchmark",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "SavingsAccount",
@@ -90,7 +153,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "Bank Average",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "BankFD",
@@ -99,7 +165,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "Bank Card Rates",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "TaxSaverFD_5Yr",
@@ -108,7 +177,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "Bank Card Rates",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "RecurringDeposit",
@@ -117,151 +189,202 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "Bank Card Rates",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     },
     {
       "InstrumentId": "DebtMutualFund_Short",
-      "RatePercent": 7.2,
+      "RatePercent": 6.34,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "AMFI YTM",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 SBI Short Term Debt Direct-Growth (#119816)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "LiquidFund",
-      "RatePercent": 6.6,
+      "RatePercent": 6.44,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Money Market",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 SBI Liquid Fund Direct-Growth (#119800)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "CorporateBondFund",
-      "RatePercent": 7.4,
+      "RatePercent": 6.10,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Corporate Bond YTM",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 HDFC Corporate Bond Direct-Growth (#118987)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "IndexFund_Nifty50",
-      "RatePercent": 11.8,
+      "RatePercent": 9.11,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Nifty 50 CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 UTI Nifty 50 Index Direct-Growth (#120716)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "IndexFund_Nifty500",
-      "RatePercent": 12.0,
+      "RatePercent": 10.89,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Index CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 Motilal Oswal Nifty 500 Index Direct-Growth (#147625)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "FlexiCapFund",
-      "RatePercent": 12.8,
+      "RatePercent": 12.51,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Category CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 Parag Parikh Flexi Cap Direct-Growth (#122639)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "LargeAndMidCapFund",
-      "RatePercent": 13.2,
+      "RatePercent": 11.77,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Category CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 Mirae Asset Large \u0026 Midcap Direct-Growth (#118834)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "ELSS",
-      "RatePercent": 12.8,
+      "RatePercent": 12.18,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Category CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 Mirae Asset ELSS Tax Saver Direct-Growth (#135781)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "MidCapFund",
-      "RatePercent": 14.5,
+      "RatePercent": 18.88,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Mid Cap CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 HDFC Mid-Cap Opportunities Direct-Growth (#118989)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "SmallCapFund",
-      "RatePercent": 16.0,
+      "RatePercent": 17.91,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Small Cap CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 Nippon India Small Cap Direct-Growth (#118778)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "ArbitrageFund",
-      "RatePercent": 7.1,
+      "RatePercent": 6.99,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Arbitrage Category 1-Yr Average",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 Kotak Equity Arbitrage Direct-Growth (#119771)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "BalancedAdvantageFund",
-      "RatePercent": 10.2,
+      "RatePercent": 11.49,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "BAF Category CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 ICICI Pru Balanced Advantage Direct-Growth (#120377)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "AggressiveHybridFund",
-      "RatePercent": 11.2,
+      "RatePercent": 14.83,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Hybrid CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 ICICI Pru Equity \u0026 Debt Direct-Growth (#120251)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "MultiAssetAllocationFund",
-      "RatePercent": 10.5,
+      "RatePercent": 15.34,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Multi-Asset CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 ICICI Pru Multi-Asset Direct-Growth (#120334)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "GoldETF",
-      "RatePercent": 9.0,
+      "RatePercent": 20.33,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Gold CAGR",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 HDFC Gold ETF FoF Direct-Growth (#119132)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "GoldMutualFund",
-      "RatePercent": 8.8,
+      "RatePercent": 20.33,
       "EffectiveFrom": "0001-01-01T00:00:00",
       "EffectiveTo": null,
       "Compounding": "Annually",
-      "Source": "Gold FoF",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "Source": "AMFI 5Y CAGR \u00B7 HDFC Gold ETF FoF Direct-Growth (#119132)",
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Live",
+      "LastSyncedAt": "2026-12-06T06:30:53.7990788Z",
+      "OriginNote": "Live 5Y CAGR (Dec 2021\u2013Dec 2026) via AMFI"
     },
     {
       "InstrumentId": "REITs_InvITs",
@@ -270,7 +393,10 @@
       "EffectiveTo": null,
       "Compounding": "Annually",
       "Source": "Yield \u002B Growth",
-      "QuarterTag": "Jul\u2013Sep 2026"
+      "QuarterTag": "Jul\u2013Sep 2026",
+      "Origin": "Default",
+      "LastSyncedAt": null,
+      "OriginNote": "Official circular / fixed-rate default (no open JSON feed)"
     }
   ]
 }

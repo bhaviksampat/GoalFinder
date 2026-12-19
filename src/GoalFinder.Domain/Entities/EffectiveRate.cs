@@ -11,6 +11,13 @@ public enum CompoundingFrequency
     None
 }
 
+public enum RateOrigin
+{
+    Default,
+    Live,
+    Manual
+}
+
 public class EffectiveRate
 {
     public InstrumentId InstrumentId { get; set; }
@@ -20,6 +27,9 @@ public class EffectiveRate
     public CompoundingFrequency Compounding { get; set; } = CompoundingFrequency.Annually;
     public string Source { get; set; } = string.Empty;
     public string QuarterTag { get; set; } = "Jul–Sep 2026";
+    public RateOrigin Origin { get; set; } = RateOrigin.Default;
+    public DateTime? LastSyncedAt { get; set; }
+    public string? OriginNote { get; set; }
 }
 
 public enum TaxTreatmentType

@@ -417,6 +417,51 @@ public static class InstrumentCatalog
             description: "Income-generating commercial real estate and infrastructure trusts with quarterly cash distribution.",
             taxNotes: "Distribution dividend/interest component taxed at slab rate (10% TDS). Capital gains on unit sale taxed like equity.",
             liquidityNotes: "Traded on stock exchange. Moderate liquidity depending on unit volume."
+        ),
+
+        // ----------------------- 9. Direct Equity / Stocks -----------------------
+        new Instrument(
+            id: InstrumentId.Stocks,
+            name: "Stocks (Direct Equity)",
+            category: InstrumentCategory.Stocks,
+            riskTier: RiskTier.Tier3_High,
+            lockInMonths: 0,
+            isSection80CEligible: false,
+            maxMonthlyInvestment: null,
+            minMonthlyInvestment: 500m,
+            description: "Direct ownership of shares in listed companies (NSE/BSE) for aggressive equity wealth creation.",
+            taxNotes: "Sec 112A: LTCG 12.5% for holding > 12 months (₹1.25L annual exemption limit across equity). Sec 111A: STCG 20% for <= 12 months.",
+            liquidityNotes: "High intraday and delivery liquidity on exchange (T+1 rolling settlement directly to demat account)."
+        ),
+
+        // ----------------------- 10. General Mutual Funds (Existing Investments) -----------------------
+        new Instrument(
+            id: InstrumentId.GeneralMutualFund,
+            name: "Mutual Funds (General / 7–8% XIRR)",
+            category: InstrumentCategory.MutualFunds,
+            riskTier: RiskTier.Tier2_Moderate,
+            lockInMonths: 0,
+            isSection80CEligible: false,
+            maxMonthlyInvestment: null,
+            minMonthlyInvestment: 500m,
+            description: "General diversified mutual fund portfolio for tracking existing investments with typical 7–8% historical XIRR.",
+            taxNotes: "Capital gains taxed based on fund asset allocation (typically 12.5% LTCG above ₹1.25L annual exemption).",
+            liquidityNotes: "Open-ended mutual funds with standard T+2 business day redemption."
+        ),
+
+        // ----------------------- 11. Physical Gold (Jewellery, Coins & Bars) -----------------------
+        new Instrument(
+            id: InstrumentId.PhysicalGold,
+            name: "Physical Gold (Jewellery, Coins & Bars)",
+            category: InstrumentCategory.PhysicalGold,
+            riskTier: RiskTier.Tier1_Low,
+            lockInMonths: 0,
+            isSection80CEligible: false,
+            maxMonthlyInvestment: null,
+            minMonthlyInvestment: 0m,
+            description: "Physical 24K bullion bars, 22K hallmarked jewellery, and coins held in bank lockers or home safes.",
+            taxNotes: "Finance Act 2024: LTCG 12.5% for holding >24 months (without indexation). STCG at slab rate.",
+            liquidityNotes: "Immediate encashment via jewellers or bullion dealers; making charges may apply on jewellery."
         )
     };
 }

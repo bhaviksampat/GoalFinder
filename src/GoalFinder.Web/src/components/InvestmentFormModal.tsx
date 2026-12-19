@@ -1,8 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import type { CreateInvestmentRequest, GoalType, InvestmentStatus, RateItemDto, UpdateInvestmentRequest, UserInvestment } from '../types';
-import { X, Calendar, Save, AlertCircle, Sparkles, Building, User, Target } from 'lucide-react';
+import type {
+  CreateInvestmentRequest,
+  GoalType,
+  InvestmentStatus,
+  LiveGoldPriceResponse,
+  RateItemDto,
+  UpdateInvestmentRequest,
+  UserInvestment,
+} from '../types';
+import { X, Calendar, Save, AlertCircle, Sparkles, Building, User, Target, Coins, RefreshCw } from 'lucide-react';
 import { SearchableInstrumentPicker } from './SearchableInstrumentPicker';
 import { formatINR } from '../utils/formatters';
+import { fetchLiveGoldPrices } from '../services/api';
 
 
 
@@ -40,6 +49,9 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
   const [platform, setPlatform] = useState<string>('');
   const [investedAmount, setInvestedAmount] = useState<number>(100000);
   const [monthlySipAmount, setMonthlySipAmount] = useState<number | ''>('');
+  const [quantityInGrams, setQuantityInGrams] = useState<number | ''>('');
+  const [currentPricePerGram, setCurrentPricePerGram] = useState<number | ''>('');
+  const [hasEditedCostManually, setHasEditedCostManually] = useState<boolean>(false);
   const [startDate, setStartDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [maturityDate, setMaturityDate] = useState<string>('');
   const [goalTag, setGoalTag] = useState<GoalType>('GeneralWealth');
@@ -48,6 +60,37 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [liveGold, setLiveGold] = useState<LiveGoldPriceResponse | null>(null);
+  const [isLoadingGold, setIsLoadingGold] = useState<boolean>(false);
+
+  const isPhysicalGold = instrumentType === 'PhysicalGold';
+
+  const loadLiveGold = async (applyIfNew = false) => {
+    try {
+      setIsLoadingGold(true);
+      const data = await fetchLiveGoldPrices();
+      setLiveGold(data);
+      if (applyIfNew && !isEditing) {
+        setCurrentPricePerGram((prev) =>
+          prev === '' || prev === 7800 ? data.price24KPerGram : prev
+        );
+      }
+    } catch {
+      // Silently keep defaults if endpoint unreachable
+    } finally {
+      setIsLoadingGold(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen && isPhysicalGold && !liveGold) {
+      loadLiveGold(true);
+    }
+  }, [isOpen, isPhysicalGold]);
+  const goldApproxValue =
+    isPhysicalGold && Number(quantityInGrams) > 0 && Number(currentPricePerGram) > 0
+      ? Math.round(Number(quantityInGrams) * Number(currentPricePerGram))
+      : 0;
 
   useEffect(() => {
     if (existingInvestment) {
@@ -56,6 +99,9 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
       setPlatform(existingInvestment.platform);
       setInvestedAmount(existingInvestment.investedAmount);
       setMonthlySipAmount(existingInvestment.monthlySipAmount ?? '');
+      setQuantityInGrams(existingInvestment.quantityInGrams ?? '');
+      setCurrentPricePerGram(existingInvestment.currentPricePerGram ?? '');
+      setHasEditedCostManually(true);
       setStartDate(
         existingInvestment.startDate
           ? new Date(existingInvestment.startDate).toISOString().slice(0, 10)
@@ -75,6 +121,9 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
       setPlatform('SBI');
       setInvestedAmount(100000);
       setMonthlySipAmount('');
+      setQuantityInGrams('');
+      setCurrentPricePerGram('');
+      setHasEditedCostManually(false);
       setStartDate(new Date().toISOString().slice(0, 10));
       setMaturityDate('');
       setGoalTag('Retirement');
@@ -83,6 +132,13 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
     }
     setError(null);
   }, [existingInvestment, isOpen, existingUsers]);
+
+  // Auto-sync purchase cost to current valuation for new Physical Gold entries unless manually overridden
+  useEffect(() => {
+    if (isPhysicalGold && !isEditing && !hasEditedCostManually && goldApproxValue > 0) {
+      setInvestedAmount(goldApproxValue);
+    }
+  }, [isPhysicalGold, isEditing, hasEditedCostManually, goldApproxValue]);
 
   if (!isOpen) return null;
 
@@ -107,6 +163,16 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
       setError('Please provide the Platform or Institution name.');
       return;
     }
+    if (isPhysicalGold) {
+      if (!quantityInGrams || Number(quantityInGrams) <= 0) {
+        setError('Please enter total gold weight in grams.');
+        return;
+      }
+      if (!currentPricePerGram || Number(currentPricePerGram) <= 0) {
+        setError('Please enter the current gold rate per gram (₹).');
+        return;
+      }
+    }
     if (investedAmount <= 0) {
       setError('Invested amount must be greater than zero.');
       return;
@@ -121,7 +187,12 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
         instrumentType,
         platform: platform.trim(),
         investedAmount,
-        monthlySipAmount: monthlySipAmount !== '' && Number(monthlySipAmount) > 0 ? Number(monthlySipAmount) : null,
+        monthlySipAmount:
+          !isPhysicalGold && monthlySipAmount !== '' && Number(monthlySipAmount) > 0
+            ? Number(monthlySipAmount)
+            : null,
+        quantityInGrams: isPhysicalGold && Number(quantityInGrams) > 0 ? Number(quantityInGrams) : null,
+        currentPricePerGram: isPhysicalGold && Number(currentPricePerGram) > 0 ? Number(currentPricePerGram) : null,
         startDate: new Date(startDate).toISOString(),
         maturityDate: maturityDate ? new Date(maturityDate).toISOString() : null,
         goalTag,
@@ -211,7 +282,17 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
               </label>
               <SearchableInstrumentPicker
                 selectedId={instrumentType}
-                onSelect={(inst) => setInstrumentType(inst.id)}
+                onSelect={(inst) => {
+                  setInstrumentType(inst.id);
+                  if (inst.id === 'PhysicalGold' && !isEditing) {
+                    if (platform === 'SBI') {
+                      setPlatform('Home Safe / Bank Locker');
+                    }
+                    if (currentPricePerGram === '') {
+                      setCurrentPricePerGram(7800);
+                    }
+                  }
+                }}
                 rates={rates}
               />
             </div>
@@ -220,32 +301,213 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
             <div className="space-y-1.5">
               <label className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
                 <Building className="w-3.5 h-3.5 text-teal-500" />
-                <span>Platform / Institution</span>
+                <span>{isPhysicalGold ? 'Storage / Locker Location' : 'Platform / Institution'}</span>
               </label>
               <input
                 type="text"
                 required
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value)}
-                placeholder="e.g. SBI, Zerodha, Post Office"
+                placeholder={isPhysicalGold ? 'e.g. HDFC Bank Locker, Home Safe' : 'e.g. SBI, Zerodha, Post Office'}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
           </div>
 
+          {/* Physical Gold Valuation Calculator */}
+          {isPhysicalGold && (
+            <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-300/80 dark:border-amber-800/70 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300">
+                    <Coins className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h3 className="text-xs font-bold text-amber-900 dark:text-amber-200 m-0">
+                        Physical Gold Valuation Calculator
+                      </h3>
+                      {liveGold ? (
+                        <span
+                          title={liveGold.originNote}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-bold border ${
+                            liveGold.isLive
+                              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              liveGold.isLive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                            }`}
+                          />
+                          {liveGold.isLive ? 'LIVE SPOT INR' : 'DEFAULT BENCHMARK'}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-[10px] text-amber-700/80 dark:text-amber-300/70 m-0">
+                      {liveGold?.originNote ||
+                        'Enter total grams and current market rate per gram to generate approximate portfolio value.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => loadLiveGold(true)}
+                  disabled={isLoadingGold}
+                  className="self-start sm:self-auto px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 text-[10px] font-semibold flex items-center gap-1 hover:border-amber-500 cursor-pointer disabled:opacity-50"
+                  title="Refresh live gold spot price (gold-api.com + Frankfurter ECB)"
+                >
+                  <RefreshCw className={`w-3 h-3 ${isLoadingGold ? 'animate-spin' : ''}`} />
+                  <span>{isLoadingGold ? 'Fetching...' : 'Live Rate'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-amber-900 dark:text-amber-200">
+                    Total Gold Weight (Grams)
+                  </label>
+                  <input
+                    type="number"
+                    min={0.1}
+                    step={0.1}
+                    required
+                    value={quantityInGrams}
+                    onChange={(e) =>
+                      setQuantityInGrams(e.target.value === '' ? '' : Number(e.target.value))
+                    }
+                    placeholder="e.g. 50"
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 font-bold"
+                  />
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {[10, 20, 50, 100, 250].map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setQuantityInGrams(g)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border cursor-pointer transition-colors ${
+                          quantityInGrams === g
+                            ? 'bg-amber-500 text-slate-950 border-amber-400'
+                            : 'bg-white dark:bg-slate-800 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:border-amber-400'
+                        }`}
+                      >
+                        {g}g
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-amber-900 dark:text-amber-200">
+                    Current Gold Rate (₹ / gram)
+                  </label>
+                  <input
+                    type="number"
+                    min={100}
+                    step={50}
+                    required
+                    value={currentPricePerGram}
+                    onChange={(e) =>
+                      setCurrentPricePerGram(e.target.value === '' ? '' : Number(e.target.value))
+                    }
+                    placeholder="e.g. 7800"
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 font-bold"
+                  />
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {[
+                      {
+                        label: `24K (${formatINR(liveGold?.price24KPerGram ?? 7800)})`,
+                        rate: liveGold?.price24KPerGram ?? 7800,
+                      },
+                      {
+                        label: `22K (${formatINR(liveGold?.price22KPerGram ?? 7150)})`,
+                        rate: liveGold?.price22KPerGram ?? 7150,
+                      },
+                      {
+                        label: `18K (${formatINR(liveGold?.price18KPerGram ?? 5850)})`,
+                        rate: liveGold?.price18KPerGram ?? 5850,
+                      },
+                    ].map((preset) => (
+                      <button
+                        key={preset.rate}
+                        type="button"
+                        onClick={() => setCurrentPricePerGram(preset.rate)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border cursor-pointer transition-colors ${
+                          currentPricePerGram === preset.rate
+                            ? 'bg-amber-500 text-slate-950 border-amber-400'
+                            : 'bg-white dark:bg-slate-800 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:border-amber-400'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {goldApproxValue > 0 && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-amber-100/90 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-amber-800 dark:text-amber-300 block">
+                      Generated Approximate Value
+                    </span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-base font-black text-amber-950 dark:text-amber-100">
+                        {formatINR(goldApproxValue)}
+                      </span>
+                      <span className="text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+                        ({quantityInGrams}g × {formatINR(Number(currentPricePerGram))}/g)
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInvestedAmount(goldApproxValue);
+                      setHasEditedCostManually(true);
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold shadow-xs cursor-pointer shrink-0 transition-colors"
+                  >
+                    Use as Cost Value
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Invested Amount & Monthly SIP (2-column) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className={`grid grid-cols-1 ${isPhysicalGold ? '' : 'sm:grid-cols-2'} gap-3`}>
             <div className="space-y-1.5">
-              <label className="font-semibold text-slate-700 dark:text-slate-300">
-                Principal Invested Amount (₹)
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  {isPhysicalGold
+                    ? 'Original Purchase Cost (₹)'
+                    : 'Principal Invested Amount (₹)'}
+                </label>
+                {isPhysicalGold && goldApproxValue > 0 && investedAmount !== goldApproxValue && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInvestedAmount(goldApproxValue);
+                      setHasEditedCostManually(true);
+                    }}
+                    className="text-[10px] text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                  >
+                    Match Valuation ({formatINR(goldApproxValue)})
+                  </button>
+                )}
+              </div>
               <input
                 type="number"
                 min={100}
                 step={1000}
                 required
                 value={investedAmount}
-                onChange={(e) => setInvestedAmount(Number(e.target.value))}
+                onChange={(e) => {
+                  setInvestedAmount(Number(e.target.value));
+                  setHasEditedCostManually(true);
+                }}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
               />
               <div className="flex gap-1.5 pt-1">
@@ -253,7 +515,10 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
                   <button
                     key={amt}
                     type="button"
-                    onClick={() => setInvestedAmount((prev) => prev + amt)}
+                    onClick={() => {
+                      setInvestedAmount((prev) => prev + amt);
+                      setHasEditedCostManually(true);
+                    }}
                     className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 cursor-pointer"
                   >
                     +{formatINR(amt)}
@@ -262,20 +527,22 @@ export const InvestmentFormModal: React.FC<InvestmentFormModalProps> = ({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="font-semibold text-slate-700 dark:text-slate-300">
-                Monthly SIP Amount (₹, Optional)
-              </label>
-              <input
-                type="number"
-                min={0}
-                step={500}
-                value={monthlySipAmount}
-                onChange={(e) => setMonthlySipAmount(e.target.value === '' ? '' : Number(e.target.value))}
-                placeholder="Leave blank if one-time"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-              />
-            </div>
+            {!isPhysicalGold && (
+              <div className="space-y-1.5">
+                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  Monthly SIP Amount (₹, Optional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={500}
+                  value={monthlySipAmount}
+                  onChange={(e) => setMonthlySipAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                  placeholder="Leave blank if one-time"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            )}
           </div>
 
           {/* Goal Tag Purpose */}

@@ -25,7 +25,10 @@ export type InstrumentCategory =
   | 'EquityMidSmallCap'
   | 'HybridFunds'
   | 'Gold'
-  | 'Alternates';
+  | 'Alternates'
+  | 'Stocks'
+  | 'MutualFunds'
+  | 'PhysicalGold';
 
 export interface GoalPreset {
   type: GoalType;
@@ -82,6 +85,7 @@ export interface InstrumentRecommendation {
   lumpSumAmount?: number;
   lumpSumFutureValue?: number;
   allocationPercent: number;
+  isSelected?: boolean;
   scoreBreakdown: ScoreBreakdown;
   fitHighlight: string;
 }
@@ -91,6 +95,8 @@ export interface GoalContext {
   investmentType?: 'Sip' | 'LumpSum' | 'Both';
   lumpSumAmount?: number;
   targetAmount: number;
+  adjustForInflation?: boolean;
+  inflationRatePercent?: number;
   horizonMonths: number;
   targetDate?: string;
   riskMode: RiskMode;
@@ -103,12 +109,17 @@ export interface GoalContext {
   isSeniorCitizen: boolean;
   isSalaried: boolean;
   inferredScenario?: 'conservative' | 'recommended' | 'relaxed';
+  selectedInstrumentIds?: string[];
 }
 
 
 export interface RecommendationResult {
   goal: GoalContext;
   targetAmount: number;
+  isInflationAdjusted?: boolean;
+  inflationRatePercent?: number;
+  todaysValueTargetAmount?: number;
+  inflationImpactAmount?: number;
   horizonMonths: number;
   investmentType?: 'Sip' | 'LumpSum' | 'Both';
   directLumpSumInvested?: number;
@@ -122,10 +133,13 @@ export interface RecommendationResult {
   totalEquityPercent: number;
   totalDebtPercent: number;
   recommendations: InstrumentRecommendation[];
+  rankedPool?: InstrumentRecommendation[];
   ratesQuarterTag: string;
   ratesLastVerified: string;
   disclaimer: string;
 }
+
+export type RateOrigin = 'Default' | 'Live' | 'Manual';
 
 export interface RateItemDto {
   instrumentId: string;
@@ -139,6 +153,9 @@ export interface RateItemDto {
   is80CEligible: boolean;
   riskTier: string;
   taxTreatment: string;
+  origin?: RateOrigin;
+  lastSyncedAt?: string | null;
+  originNote?: string | null;
 }
 
 export interface RatesResponse {
@@ -152,6 +169,9 @@ export interface RateItemUpdate {
   ratePercent: number;
   compounding: string;
   source: string;
+  origin?: RateOrigin;
+  lastSyncedAt?: string | null;
+  originNote?: string | null;
 }
 
 export interface SaveRatesConfigurationRequest {
@@ -160,9 +180,34 @@ export interface SaveRatesConfigurationRequest {
   rates: RateItemUpdate[];
 }
 
+export interface SyncLiveRatesResponse {
+  liveCount: number;
+  defaultFallbackCount: number;
+  failedLiveCount: number;
+  syncedAt: string;
+  quarterTag: string;
+  freshnessInfo: string;
+  rates: RateItemDto[];
+}
+
+export interface LiveGoldPriceResponse {
+  isLive: boolean;
+  origin: 'Live' | 'Default';
+  price24KPerGram: number;
+  price22KPerGram: number;
+  price18KPerGram: number;
+  spotUsdPerOunce?: number | null;
+  usdToInrRate?: number | null;
+  source: string;
+  originNote: string;
+  fetchedAt?: string | null;
+}
+
 export interface ScenarioRequest {
   goalType: GoalType;
   targetAmount: number;
+  adjustForInflation?: boolean;
+  inflationRatePercent?: number;
   taxRegime: TaxRegime;
   userTaxSlabPercent: number;
   currentSavings?: number;
@@ -179,6 +224,8 @@ export interface ScenarioResult {
   horizonMonths: number;
   riskMode: RiskMode;
   requiredMonthlySip: number;
+  todaysValueTargetAmount?: number;
+  effectiveFutureTargetAmount?: number;
   blendedAnnualReturn: number;
   blendedPostTaxReturn: number;
   totalEquityPercent: number;
@@ -205,6 +252,8 @@ export interface UserInvestment {
   platform: string;
   investedAmount: number;
   monthlySipAmount?: number | null;
+  quantityInGrams?: number | null;
+  currentPricePerGram?: number | null;
   startDate: string;
   maturityDate?: string | null;
   goalTag: GoalType;
@@ -226,6 +275,8 @@ export interface CreateInvestmentRequest {
   platform: string;
   investedAmount: number;
   monthlySipAmount?: number | null;
+  quantityInGrams?: number | null;
+  currentPricePerGram?: number | null;
   startDate: string;
   maturityDate?: string | null;
   goalTag: GoalType;
@@ -239,6 +290,8 @@ export interface UpdateInvestmentRequest {
   platform: string;
   investedAmount: number;
   monthlySipAmount?: number | null;
+  quantityInGrams?: number | null;
+  currentPricePerGram?: number | null;
   startDate: string;
   maturityDate?: string | null;
   goalTag: GoalType;
@@ -277,6 +330,8 @@ export interface InvestmentMaturityTimelineItem {
   platform: string;
   goalName: string;
   investedAmount: number;
+  quantityInGrams?: number | null;
+  currentPricePerGram?: number | null;
   startDate: string;
   maturityDate?: string | null;
   daysRemaining?: number | null;
@@ -299,6 +354,37 @@ export interface InvestmentDashboard {
 
 export interface FeatureFlags {
   enablePortfolioTracker: boolean;
+}
+
+export interface BreakAdvisorRequest {
+  amountNeeded: number;
+  userName?: string;
+}
+
+export type BreakAdvisorTier =
+  | 'BreakFirst'
+  | 'SecondaryOption'
+  | 'BreakWithCaution'
+  | 'LockedOrProtected';
+
+export interface BreakAdvisorItem {
+  investment: UserInvestment;
+  rank: number;
+  breakScore: number;
+  tier: BreakAdvisorTier;
+  isStatutorilyLocked: boolean;
+  protectedByUserNote: boolean;
+  suggestedWithdrawalAmount: number;
+  penaltyAndTaxImpact: string;
+  reasons: string[];
+}
+
+export interface BreakAdvisorResponse {
+  amountNeeded: number;
+  totalSafelyAvailable: number;
+  shortfallAmount: number;
+  suggestedPlanSummary: string;
+  rankedHoldings: BreakAdvisorItem[];
 }
 
 

@@ -41,7 +41,10 @@ public class RecommendationEngineTests
             [InstrumentId.GoldMutualFund] = new() { InstrumentId = InstrumentId.GoldMutualFund, RatePercent = 8.8m },
             [InstrumentId.REITs_InvITs] = new() { InstrumentId = InstrumentId.REITs_InvITs, RatePercent = 8.0m },
             [InstrumentId.GSecs_RetailDirect] = new() { InstrumentId = InstrumentId.GSecs_RetailDirect, RatePercent = 7.15m },
-            [InstrumentId.ArbitrageFund] = new() { InstrumentId = InstrumentId.ArbitrageFund, RatePercent = 7.1m }
+            [InstrumentId.ArbitrageFund] = new() { InstrumentId = InstrumentId.ArbitrageFund, RatePercent = 7.1m },
+            [InstrumentId.Stocks] = new() { InstrumentId = InstrumentId.Stocks, RatePercent = 13.0m },
+            [InstrumentId.GeneralMutualFund] = new() { InstrumentId = InstrumentId.GeneralMutualFund, RatePercent = 7.5m },
+            [InstrumentId.PhysicalGold] = new() { InstrumentId = InstrumentId.PhysicalGold, RatePercent = 9.0m }
         };
 
 
@@ -304,5 +307,111 @@ public class RecommendationEngineTests
 
         decimal allocatedSip = result.Recommendations.Sum(r => r.MonthlySipAmount);
         Assert.Equal(result.RequiredMonthlySip, allocatedSip);
+    }
+
+    [Fact]
+    public void GenerateRecommendations_WithInflationAdjustment_ScalesTargetAndRequiredSip()
+    {
+        var nominalGoal = new GoalContext
+        {
+            GoalType = GoalType.ChildEducationMarriage,
+            TargetAmount = 2500000m,
+            AdjustForInflation = false,
+            HorizonMonths = 144, // 12 years
+            RiskMode = RiskMode.Balanced,
+            TaxRegime = TaxRegime.New,
+            UserTaxSlabPercent = 20m
+        };
+
+        var inflatedGoal = new GoalContext
+        {
+            GoalType = GoalType.ChildEducationMarriage,
+            TargetAmount = 2500000m,
+            AdjustForInflation = true,
+            InflationRatePercent = 6.0m,
+            HorizonMonths = 144, // 12 years => 25L * 1.06^12 ≈ 50,30,491
+            RiskMode = RiskMode.Balanced,
+            TaxRegime = TaxRegime.New,
+            UserTaxSlabPercent = 20m
+        };
+
+        var nominalResult = _engine.GenerateRecommendations(nominalGoal, InstrumentCatalog.Instruments, _rates, _taxRules);
+        var inflatedResult = _engine.GenerateRecommendations(inflatedGoal, InstrumentCatalog.Instruments, _rates, _taxRules);
+
+        Assert.False(nominalResult.IsInflationAdjusted);
+        Assert.Equal(2500000m, nominalResult.TargetAmount);
+
+        Assert.True(inflatedResult.IsInflationAdjusted);
+        Assert.Equal(6.0m, inflatedResult.InflationRatePercent);
+        Assert.Equal(2500000m, inflatedResult.TodaysValueTargetAmount);
+        Assert.InRange(inflatedResult.TargetAmount, 5025000m, 5035000m);
+        Assert.Equal(inflatedResult.TargetAmount - 2500000m, inflatedResult.InflationImpactAmount);
+        Assert.True(inflatedResult.RequiredMonthlySip > nominalResult.RequiredMonthlySip * 1.9m);
+    }
+
+    [Fact]
+    public void GenerateRecommendations_WithCustomSelectedInstrumentIds_RecomputesSipAndPercentagesAndRankedPool()
+    {
+        var goal = new GoalContext
+        {
+            GoalType = GoalType.GeneralWealth,
+            TargetAmount = 2000000m,
+            HorizonMonths = 120,
+            RiskMode = RiskMode.Growth,
+            TaxRegime = TaxRegime.New,
+            UserTaxSlabPercent = 20m,
+            SelectedInstrumentIds = new List<InstrumentId>
+            {
+                InstrumentId.IndexFund_Nifty500,
+                InstrumentId.FlexiCapFund
+            }
+        };
+
+        var result = _engine.GenerateRecommendations(goal, InstrumentCatalog.Instruments, _rates, _taxRules);
+
+        Assert.Equal(2, result.Recommendations.Count);
+        Assert.All(result.Recommendations, r => Assert.True(r.IsSelected));
+        Assert.Equal(result.RequiredMonthlySip, result.Recommendations.Sum(r => r.MonthlySipAmount));
+        Assert.InRange(result.Recommendations.Sum(r => r.AllocationPercent), 99.8m, 100.2m);
+        Assert.Equal(100m, result.TotalEquityPercent);
+
+        // RankedPool must include other eligible options marked unselected with 0 allocation
+        Assert.True(result.RankedPool.Count > 2);
+        var unselected = result.RankedPool.Where(r => !r.IsSelected).ToList();
+        Assert.NotEmpty(unselected);
+        Assert.All(unselected, r =>
+        {
+            Assert.Equal(0m, r.MonthlySipAmount);
+            Assert.Equal(0m, r.AllocationPercent);
+        });
+    }
+
+    [Fact]
+    public void GenerateRecommendations_LumpSumWithSelectedDebtOnly_DividesProportionally()
+    {
+        var goal = new GoalContext
+        {
+            GoalType = GoalType.HousePurchase,
+            InvestmentType = "LumpSum",
+            LumpSumAmount = 600000m,
+            TargetAmount = 1000000m,
+            HorizonMonths = 60,
+            RiskMode = RiskMode.Balanced,
+            TaxRegime = TaxRegime.New,
+            UserTaxSlabPercent = 20m,
+            SelectedInstrumentIds = new List<InstrumentId>
+            {
+                InstrumentId.DebtMutualFund_Short,
+                InstrumentId.CorporateBondFund
+            }
+        };
+
+        var result = _engine.GenerateRecommendations(goal, InstrumentCatalog.Instruments, _rates, _taxRules);
+
+        Assert.Equal(2, result.Recommendations.Count);
+        Assert.Equal(600000m, result.Recommendations.Sum(r => r.LumpSumAmount));
+        Assert.InRange(result.Recommendations.Sum(r => r.AllocationPercent), 99.8m, 100.2m);
+        Assert.True(result.Recommendations[0].LumpSumAmount > 0m);
+        Assert.True(result.Recommendations[1].LumpSumAmount > 0m);
     }
 }

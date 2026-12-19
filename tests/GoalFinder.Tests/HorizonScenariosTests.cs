@@ -47,6 +47,9 @@ public class TestRateRepository : IRateRepository
         _rates[InstrumentId.GoldMutualFund] = new() { InstrumentId = InstrumentId.GoldMutualFund, RatePercent = 8.8m };
         _rates[InstrumentId.REITs_InvITs] = new() { InstrumentId = InstrumentId.REITs_InvITs, RatePercent = 8.0m };
         _rates[InstrumentId.GSecs_RetailDirect] = new() { InstrumentId = InstrumentId.GSecs_RetailDirect, RatePercent = 7.15m };
+        _rates[InstrumentId.Stocks] = new() { InstrumentId = InstrumentId.Stocks, RatePercent = 13.0m };
+        _rates[InstrumentId.GeneralMutualFund] = new() { InstrumentId = InstrumentId.GeneralMutualFund, RatePercent = 7.5m };
+        _rates[InstrumentId.PhysicalGold] = new() { InstrumentId = InstrumentId.PhysicalGold, RatePercent = 9.0m };
     }
 
     public Task<IReadOnlyList<Instrument>> GetAllInstrumentsAsync(CancellationToken ct = default)
@@ -69,6 +72,12 @@ public class TestRateRepository : IRateRepository
 
     public Task SaveConfigurationAsync(string quarterTag, string freshnessInfo, IReadOnlyList<RateItemUpdateDto> rateUpdates, CancellationToken ct = default)
         => Task.CompletedTask;
+
+    public Task ApplyLiveRatesAsync(IReadOnlyDictionary<InstrumentId, EffectiveRate> syncedRates, string freshnessInfo, CancellationToken ct = default)
+        => Task.CompletedTask;
+
+    public IReadOnlyDictionary<InstrumentId, EffectiveRate> GetBuiltInDefaults()
+        => _rates;
 
     public Task ResetToDefaultsAsync(CancellationToken ct = default)
         => Task.CompletedTask;

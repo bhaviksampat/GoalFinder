@@ -42,11 +42,23 @@ public enum InstrumentCategory
     EquityMidSmallCap,
     HybridFunds,
     Gold,
-    Alternates
+    Alternates,
+    Stocks,
+    MutualFunds,
+    PhysicalGold
 }
 
 public enum InstrumentId
 {
+    // Physical Gold
+    PhysicalGold,
+
+    // General Mutual Funds
+    GeneralMutualFund,
+
+    // Direct Equity / Stocks
+    Stocks,
+
     // Government & Small Savings
     PPF,
     EPF_VPF,

@@ -10,6 +10,8 @@ public class UserInvestment
     public string Platform { get; set; } = string.Empty; // e.g. "SBI Bank", "Zerodha", "Groww", "Post Office"
     public decimal InvestedAmount { get; set; }
     public decimal? MonthlySipAmount { get; set; }
+    public decimal? QuantityInGrams { get; set; }
+    public decimal? CurrentPricePerGram { get; set; }
     public DateTime StartDate { get; set; }
     public DateTime? MaturityDate { get; set; }
     public GoalType GoalTag { get; set; } = GoalType.GeneralWealth;
@@ -31,7 +33,9 @@ public class UserInvestment
         GoalType goalTag = GoalType.GeneralWealth,
         string notes = "",
         InvestmentStatus status = InvestmentStatus.Active,
-        decimal? monthlySipAmount = null)
+        decimal? monthlySipAmount = null,
+        decimal? quantityInGrams = null,
+        decimal? currentPricePerGram = null)
     {
         Id = id == Guid.Empty ? Guid.NewGuid() : id;
         UserName = userName;
@@ -44,6 +48,8 @@ public class UserInvestment
         Notes = notes;
         Status = status;
         MonthlySipAmount = monthlySipAmount;
+        QuantityInGrams = quantityInGrams;
+        CurrentPricePerGram = currentPricePerGram;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
     }

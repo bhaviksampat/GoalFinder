@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { GoalContext, ScenarioComparisonResponse, ScenarioResult } from '../types';
 import { fetchHorizonScenarios } from '../services/api';
-import { formatINR, monthsToYearsLabel } from '../utils/formatters';
+import { formatINR, formatLakhsCrores, monthsToYearsLabel } from '../utils/formatters';
 import { Sparkles, Shield, TrendingUp, Scale, ArrowRight, Loader2, AlertCircle, HelpCircle } from 'lucide-react';
 
 
@@ -30,6 +30,8 @@ export const SmartHorizonPanel: React.FC<SmartHorizonPanelProps> = ({
         const res = await fetchHorizonScenarios({
           goalType: context.goalType,
           targetAmount: context.targetAmount,
+          adjustForInflation: context.adjustForInflation,
+          inflationRatePercent: context.inflationRatePercent,
           taxRegime: context.taxRegime,
           userTaxSlabPercent: context.userTaxSlabPercent,
           currentSavings: context.currentSavings,
@@ -63,6 +65,8 @@ export const SmartHorizonPanel: React.FC<SmartHorizonPanelProps> = ({
   }, [
     context.goalType,
     context.targetAmount,
+    context.adjustForInflation,
+    context.inflationRatePercent,
     context.taxRegime,
     context.userTaxSlabPercent,
     context.currentSavings,
@@ -223,6 +227,12 @@ export const SmartHorizonPanel: React.FC<SmartHorizonPanelProps> = ({
                   <span>Blended Return:</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">{sc.blendedAnnualReturn}% p.a.</span>
                 </div>
+                {context.adjustForInflation && sc.effectiveFutureTargetAmount && (
+                  <div className="text-[10px] text-amber-700 dark:text-amber-300 mt-1 flex items-center justify-between">
+                    <span>Future Target:</span>
+                    <span className="font-bold">{formatLakhsCrores(sc.effectiveFutureTargetAmount)}</span>
+                  </div>
+                )}
               </div>
 
               {/* Top Instruments Preview */}

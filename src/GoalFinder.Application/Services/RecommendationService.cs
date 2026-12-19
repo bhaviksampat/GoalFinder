@@ -127,6 +127,8 @@ public class RecommendationService : IRecommendationService
             {
                 GoalType = request.GoalType,
                 TargetAmount = request.TargetAmount,
+                AdjustForInflation = request.AdjustForInflation,
+                InflationRatePercent = request.InflationRatePercent,
                 HorizonMonths = sc.Horizon,
                 RiskMode = sc.RiskMode,
                 TaxRegime = request.TaxRegime,
@@ -148,6 +150,8 @@ public class RecommendationService : IRecommendationService
                 HorizonMonths = sc.Horizon,
                 RiskMode = sc.RiskMode,
                 RequiredMonthlySip = recResult.RequiredMonthlySip,
+                TodaysValueTargetAmount = recResult.TodaysValueTargetAmount,
+                EffectiveFutureTargetAmount = recResult.TargetAmount,
                 BlendedAnnualReturn = recResult.BlendedAnnualReturn,
                 BlendedPostTaxReturn = recResult.BlendedPostTaxReturn,
                 TotalEquityPercent = recResult.TotalEquityPercent,

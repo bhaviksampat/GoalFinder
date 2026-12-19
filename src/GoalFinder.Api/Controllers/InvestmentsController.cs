@@ -34,6 +34,20 @@ public class InvestmentsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("break-advisor")]
+    public async Task<ActionResult<BreakAdvisorResponseDto>> AnalyzeBreakOrder(
+        [FromBody] BreakAdvisorRequestDto request,
+        CancellationToken ct)
+    {
+        if (request.AmountNeeded <= 0)
+        {
+            return BadRequest(new { error = "AmountNeeded must be greater than zero." });
+        }
+
+        var result = await _investmentService.AnalyzeBreakOrderAsync(request, ct);
+        return Ok(result);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<InvestmentResponseDto>> GetById(Guid id, CancellationToken ct)
     {

@@ -140,7 +140,15 @@ export async function generatePortfolioPdf(result: RecommendationResult): Promis
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(71, 85, 105);
-  doc.text(isLumpSum ? 'PROJECTED VALUE' : 'TARGET CORPUS', margin + colWidth + 4, kpiY);
+  doc.text(
+    isLumpSum
+      ? 'PROJECTED VALUE'
+      : result.isInflationAdjusted
+      ? 'FUTURE TARGET (INF.)'
+      : 'TARGET CORPUS',
+    margin + colWidth + 4,
+    kpiY
+  );
   doc.setFontSize(13);
   doc.setTextColor(15, 23, 42);
   doc.text(
@@ -155,7 +163,13 @@ export async function generatePortfolioPdf(result: RecommendationResult): Promis
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);
-  doc.text(`In ${monthsToYearsLabel(result.horizonMonths)}`, margin + colWidth + 4, kpiY + 11);
+  doc.text(
+    result.isInflationAdjusted && !isLumpSum && result.todaysValueTargetAmount
+      ? `Today: ${formatPdfCurrency(result.todaysValueTargetAmount)} @ ${result.inflationRatePercent}% inf.`
+      : `In ${monthsToYearsLabel(result.horizonMonths)}`,
+    margin + colWidth + 4,
+    kpiY + 11
+  );
 
   // KPI 3: Blended Returns
   doc.setFont('helvetica', 'bold');

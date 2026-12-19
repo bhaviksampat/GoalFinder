@@ -14,7 +14,15 @@ public interface IRateRepository
     Task<string> GetFreshnessInfoAsync(CancellationToken ct = default);
     Task UpdateRateAsync(InstrumentId instrumentId, decimal newRatePercent, CancellationToken ct = default);
     Task SaveConfigurationAsync(string quarterTag, string freshnessInfo, IReadOnlyList<RateItemUpdateDto> rateUpdates, CancellationToken ct = default);
+    Task ApplyLiveRatesAsync(IReadOnlyDictionary<InstrumentId, EffectiveRate> syncedRates, string freshnessInfo, CancellationToken ct = default);
+    IReadOnlyDictionary<InstrumentId, EffectiveRate> GetBuiltInDefaults();
     Task ResetToDefaultsAsync(CancellationToken ct = default);
+}
+
+public interface ILiveMarketDataService
+{
+    Task<SyncLiveRatesResponseDto> FetchAndApplyLiveRatesAsync(CancellationToken ct = default);
+    Task<LiveGoldPriceDto> GetLiveGoldPricesAsync(CancellationToken ct = default);
 }
 
 public interface IRecommendationService
@@ -41,6 +49,7 @@ public interface IInvestmentService
     Task<InvestmentResponseDto> CreateAsync(CreateInvestmentDto dto, CancellationToken ct = default);
     Task<InvestmentResponseDto?> UpdateAsync(Guid id, UpdateInvestmentDto dto, CancellationToken ct = default);
     Task<bool> DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<BreakAdvisorResponseDto> AnalyzeBreakOrderAsync(BreakAdvisorRequestDto request, CancellationToken ct = default);
 }
 
 

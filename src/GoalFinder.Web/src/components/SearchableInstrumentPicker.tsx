@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import type { RateItemDto } from '../types';
+import type { RateItemDto, RateOrigin } from '../types';
 import { Search, ChevronDown, Check, X, Sparkles } from 'lucide-react';
 
 
@@ -10,6 +10,7 @@ interface InstrumentOption {
   categoryLabel: string;
   ratePercent: number;
   lockInMonths: number;
+  origin?: RateOrigin;
 }
 
 interface SearchableInstrumentPickerProps {
@@ -19,6 +20,36 @@ interface SearchableInstrumentPickerProps {
 }
 
 const FALLBACK_INSTRUMENTS: InstrumentOption[] = [
+  // Stocks / Direct Listed Equity
+  {
+    id: 'Stocks',
+    name: 'Stocks (Direct Equity / Listed Shares)',
+    category: 'Stocks',
+    categoryLabel: 'Stocks',
+    ratePercent: 13.0,
+    lockInMonths: 0,
+  },
+
+  // Mutual Funds (General Portfolio Tracker)
+  {
+    id: 'GeneralMutualFund',
+    name: 'Mutual Funds (General / 7–8% XIRR)',
+    category: 'MutualFunds',
+    categoryLabel: 'Mutual Funds',
+    ratePercent: 7.5,
+    lockInMonths: 0,
+  },
+
+  // Physical Gold (Jewellery, Coins & Bars)
+  {
+    id: 'PhysicalGold',
+    name: 'Physical Gold (Jewellery, Coins & Bars)',
+    category: 'PhysicalGold',
+    categoryLabel: 'Physical Gold',
+    ratePercent: 9.0,
+    lockInMonths: 0,
+  },
+
   // Hybrid Funds (including Arbitrage Fund)
   {
     id: 'ArbitrageFund',
@@ -274,6 +305,9 @@ const FALLBACK_INSTRUMENTS: InstrumentOption[] = [
 
 const CATEGORY_TABS = [
   { key: 'All', label: 'All' },
+  { key: 'PhysicalGold', label: 'Physical Gold' },
+  { key: 'Stocks', label: 'Stocks' },
+  { key: 'MutualFunds', label: 'Mutual Funds' },
   { key: 'HybridFunds', label: 'Hybrid / Arbitrage' },
   { key: 'GovernmentSavings', label: 'Govt / Small Savings' },
   { key: 'BankDeposits', label: 'Bank Deposits' },
@@ -303,6 +337,7 @@ export const SearchableInstrumentPicker: React.FC<SearchableInstrumentPickerProp
         categoryLabel: r.category,
         ratePercent: r.ratePercent,
         lockInMonths: r.lockInMonths,
+        origin: r.origin,
       }));
     }
     return FALLBACK_INSTRUMENTS;
@@ -340,7 +375,11 @@ export const SearchableInstrumentPicker: React.FC<SearchableInstrumentPickerProp
         (q === 'arbitrage' && item.id === 'ArbitrageFund') ||
         (q === 'arb' && item.id === 'ArbitrageFund') ||
         (q === 'fd' && item.id.includes('FD')) ||
-        (q === 'sip' && item.name.includes('Mutual Fund'))
+        (q === 'sip' && item.name.includes('Mutual Fund')) ||
+        (['physical', 'jewellery', 'jewelry', 'grams', 'gram', 'coin', 'bar', 'bullion'].some((kw) =>
+          q.includes(kw)
+        ) &&
+          item.id === 'PhysicalGold')
       );
     });
   }, [instrumentOptions, activeCategory, searchQuery]);
@@ -371,6 +410,10 @@ export const SearchableInstrumentPicker: React.FC<SearchableInstrumentPickerProp
 
   const getCategoryColor = (cat: string) => {
     switch (cat) {
+      case 'Stocks':
+        return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800';
+      case 'MutualFunds':
+        return 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800';
       case 'HybridFunds':
         return 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800';
       case 'GovernmentSavings':
@@ -382,6 +425,8 @@ export const SearchableInstrumentPicker: React.FC<SearchableInstrumentPickerProp
       case 'EquityGrowth':
       case 'EquityMidSmallCap':
         return 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800';
+      case 'PhysicalGold':
+        return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-700';
       case 'Gold':
       case 'Alternates':
         return 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800';
@@ -530,9 +575,19 @@ export const SearchableInstrumentPicker: React.FC<SearchableInstrumentPickerProp
 
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="text-right">
-                        <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                          {inst.ratePercent}%
-                        </span>
+                        <div className="flex items-center justify-end gap-1">
+                          {inst.origin === 'Live' && (
+                            <span
+                              className="text-[8px] px-1 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 font-bold"
+                              title="Live 5-Year CAGR from AMFI"
+                            >
+                              LIVE
+                            </span>
+                          )}
+                          <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+                            {inst.ratePercent}%
+                          </span>
+                        </div>
                         <span className="text-[9px] text-slate-400 block">p.a.</span>
                       </div>
                       {isSelected && (

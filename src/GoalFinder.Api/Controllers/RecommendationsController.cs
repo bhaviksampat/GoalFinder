@@ -25,6 +25,8 @@ public class RecommendationsController : ControllerBase
         {
             GoalType = request.GoalType,
             TargetAmount = request.TargetAmount,
+            AdjustForInflation = request.AdjustForInflation,
+            InflationRatePercent = request.InflationRatePercent,
             HorizonMonths = request.HorizonMonths,
             TargetDate = request.TargetDate,
             RiskMode = request.RiskMode,
@@ -37,7 +39,8 @@ public class RecommendationsController : ControllerBase
             HasDaughterUnder10 = request.HasDaughterUnder10,
             ChildCurrentAge = request.ChildCurrentAge,
             IsSeniorCitizen = request.IsSeniorCitizen,
-            IsSalaried = request.IsSalaried
+            IsSalaried = request.IsSalaried,
+            SelectedInstrumentIds = request.SelectedInstrumentIds
         };
 
 

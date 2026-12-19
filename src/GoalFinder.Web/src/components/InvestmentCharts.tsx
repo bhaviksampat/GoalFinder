@@ -21,6 +21,8 @@ const GOAL_COLORS = [
 ];
 
 const CATEGORY_COLORS: Record<string, string> = {
+  Stocks: '#6366f1',
+  MutualFunds: '#06b6d4',
   GovernmentSavings: '#10b981',
   BankDeposits: '#0ea5e9',
   DebtMutualFunds: '#14b8a6',
@@ -28,6 +30,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   EquityMidSmallCap: '#f59e0b',
   HybridFunds: '#8b5cf6',
   Gold: '#eab308',
+  PhysicalGold: '#f59e0b',
   Alternates: '#ec4899',
 };
 

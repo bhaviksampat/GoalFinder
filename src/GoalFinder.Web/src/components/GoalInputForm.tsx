@@ -182,14 +182,14 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
         }
         onSubmit();
       }}
-      className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-md dark:shadow-xl space-y-6"
+      className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-5"
     >
       {/* 1. Goal Selection */}
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
           1. Select Financial Goal
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {presets.map((preset) => {
             const isSelected = context.goalType === preset.type;
             return (
@@ -547,6 +547,104 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             </div>
           </div>
         )}
+
+        {/* Inflation-Adjusted Target Mode ("Today's Value vs Future Cost") */}
+        <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/50 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-amber-950 dark:text-amber-200">
+              <input
+                type="checkbox"
+                checked={!!context.adjustForInflation}
+                onChange={(e) =>
+                  onChange({
+                    ...context,
+                    adjustForInflation: e.target.checked,
+                    inflationRatePercent: context.inflationRatePercent ?? 6,
+                  })
+                }
+                className="w-4 h-4 rounded accent-amber-600 cursor-pointer"
+              />
+              <span>Target is in Today&apos;s Value (Adjust for Inflation)</span>
+            </label>
+            <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+              {context.adjustForInflation
+                ? `${context.inflationRatePercent ?? 6}% p.a.`
+                : 'Nominal Fixed'}
+            </span>
+          </div>
+
+          {context.adjustForInflation && (
+            <div className="space-y-2 pt-1 border-t border-amber-200/70 dark:border-amber-800/40">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { label: 'General CPI (6%)', rate: 6 },
+                    { label: 'Lifestyle (7%)', rate: 7 },
+                    { label: 'Education (9%)', rate: 9 },
+                    { label: 'Medical (10%)', rate: 10 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...context,
+                          inflationRatePercent: preset.rate,
+                        })
+                      }
+                      className={`text-[10px] px-2 py-0.5 rounded-md font-semibold border transition-colors cursor-pointer ${
+                        (context.inflationRatePercent ?? 6) === preset.rate
+                          ? 'bg-amber-600 text-white border-amber-500'
+                          : 'bg-white dark:bg-slate-800 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-700 hover:border-amber-400'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1 text-xs">
+                  <span className="text-[11px] text-amber-800 dark:text-amber-300 font-medium">Custom:</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={20}
+                    step={0.5}
+                    value={context.inflationRatePercent ?? 6}
+                    onChange={(e) =>
+                      onChange({
+                        ...context,
+                        inflationRatePercent: Math.max(0, Math.min(20, parseFloat(e.target.value) || 0)),
+                      })
+                    }
+                    className="w-16 px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100 font-bold text-xs text-right"
+                  />
+                  <span className="text-[11px] text-amber-800 dark:text-amber-300">%</span>
+                </div>
+              </div>
+
+              {context.targetAmount > 0 && context.horizonMonths > 0 && (
+                <div className="text-[11px] text-amber-900 dark:text-amber-200 bg-white/80 dark:bg-slate-900/60 px-3 py-1.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 flex flex-wrap items-center justify-between gap-1">
+                  <span>
+                    <strong>{formatLakhsCrores(context.targetAmount)}</strong> today ={' '}
+                    <strong className="text-amber-700 dark:text-amber-300">
+                      {formatLakhsCrores(
+                        Math.round(
+                          context.targetAmount *
+                            Math.pow(1 + (context.inflationRatePercent ?? 6) / 100, context.horizonMonths / 12)
+                        )
+                      )}
+                    </strong>{' '}
+                    future target
+                  </span>
+                  <span className="text-[10px] text-amber-700 dark:text-amber-400">
+                    Over {monthsToYearsLabel(context.horizonMonths)} @ {context.inflationRatePercent ?? 6}% p.a.
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 3. Horizon Selection */}
@@ -832,15 +930,6 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
           </div>
         )}
 
-        {/* Mutual Fund Category Badges preview */}
-        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/50 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-          <span className="font-semibold text-slate-700 dark:text-slate-300">Supported Mutual Fund Categories:</span>
-          {['Nifty 50 Index', 'Nifty 500 Index', 'Flexi-Cap', 'Large & Mid-Cap', 'Mid-Cap', 'Small-Cap', 'Balanced Advantage (BAF)', 'Aggressive Hybrid', 'ELSS (80C)'].map((cat) => (
-            <span key={cat} className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-              {cat}
-            </span>
-          ))}
-        </div>
       </div>
 
       {/* 5. Tax Regime & Slab Context */}

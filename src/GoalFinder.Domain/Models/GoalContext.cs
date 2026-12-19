@@ -6,6 +6,8 @@ public class GoalContext
 {
     public GoalType GoalType { get; set; } = GoalType.GeneralWealth;
     public decimal TargetAmount { get; set; }
+    public bool AdjustForInflation { get; set; } = false;
+    public decimal InflationRatePercent { get; set; } = 6.0m;
     public int HorizonMonths { get; set; } = 60;
     public DateTime? TargetDate { get; set; }
     public RiskMode RiskMode { get; set; } = RiskMode.Safe;
@@ -19,6 +21,7 @@ public class GoalContext
     public int? ChildCurrentAge { get; set; }
     public bool IsSeniorCitizen { get; set; }
     public bool IsSalaried { get; set; } = true;
+    public List<InstrumentId>? SelectedInstrumentIds { get; set; }
 }
 
 

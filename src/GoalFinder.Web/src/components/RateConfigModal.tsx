@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import type { RateItemDto } from '../types';
-import { saveRatesConfiguration, resetRatesConfiguration } from '../services/api';
+import type { RateItemDto, RateOrigin } from '../types';
+import { saveRatesConfiguration, resetRatesConfiguration, syncLiveRates } from '../services/api';
 import {
   X,
   SlidersHorizontal,
@@ -13,6 +13,8 @@ import {
   Info,
   Calendar,
   Undo2,
+  Globe,
+  RefreshCw,
 } from 'lucide-react';
 
 interface RateConfigModalProps {
@@ -35,6 +37,9 @@ interface EditableRateItem {
   is80CEligible: boolean;
   riskTier: string;
   taxTreatment: string;
+  origin: RateOrigin;
+  lastSyncedAt?: string | null;
+  originNote?: string | null;
   // Snapshot for dirty checking
   initialRatePercent: number;
   initialCompounding: string;
@@ -51,6 +56,9 @@ const COMPOUNDING_OPTIONS = [
 
 const CATEGORY_TABS = [
   { id: 'ALL', label: 'All Instruments' },
+  { id: 'PhysicalGold', label: 'Physical Gold' },
+  { id: 'Stocks', label: 'Stocks' },
+  { id: 'MutualFunds', label: 'Mutual Funds' },
   { id: 'GovernmentSavings', label: 'Govt / Sovereign' },
   { id: 'BankDeposits', label: 'Bank Deposits' },
   { id: 'DebtMutualFunds', label: 'Debt Funds' },
@@ -73,6 +81,7 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
   const [items, setItems] = useState<EditableRateItem[]>(() =>
     rates.map((r) => ({
       ...r,
+      origin: r.origin || 'Default',
       initialRatePercent: r.ratePercent,
       initialCompounding: r.compounding,
       initialSource: r.source,
@@ -80,10 +89,60 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
   );
 
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [originFilter, setOriginFilter] = useState<'ALL' | RateOrigin>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
+  const [isSyncingLive, setIsSyncingLive] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const matchesCategoryTab = (itemCategory: string, tabId: string): boolean => {
+    if (tabId === 'ALL') return true;
+    if (tabId === 'EQUITY_ALL') {
+      return itemCategory === 'EquityGrowth' || itemCategory === 'EquityMidSmallCap';
+    }
+    if (tabId === 'ALTERNATES') {
+      return itemCategory === 'Gold' || itemCategory === 'Alternates';
+    }
+    return itemCategory === tabId;
+  };
+
+  const getEffectiveOrigin = (it: EditableRateItem): RateOrigin => {
+    return it.ratePercent !== it.initialRatePercent || it.source !== it.initialSource
+      ? 'Manual'
+      : it.origin || 'Default';
+  };
+
+  const originCounts = useMemo(() => {
+    let live = 0;
+    let def = 0;
+    let manual = 0;
+    for (const it of items) {
+      const effectiveOrigin = getEffectiveOrigin(it);
+      if (effectiveOrigin === 'Live') live++;
+      else if (effectiveOrigin === 'Manual') manual++;
+      else def++;
+    }
+    return { live, def, manual };
+  }, [items]);
+
+  const categoryStats = useMemo(() => {
+    const map: Record<string, { total: number; live: number; def: number; manual: number }> = {};
+    for (const tab of CATEGORY_TABS) {
+      const matching = items.filter((it) => matchesCategoryTab(it.category, tab.id));
+      let live = 0;
+      let def = 0;
+      let manual = 0;
+      for (const it of matching) {
+        const eff = getEffectiveOrigin(it);
+        if (eff === 'Live') live++;
+        else if (eff === 'Manual') manual++;
+        else def++;
+      }
+      map[tab.id] = { total: matching.length, live, def, manual };
+    }
+    return map;
+  }, [items]);
 
   // Check if any edits have been made
   const dirtyItems = useMemo(() => {
@@ -150,22 +209,35 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
       await saveRatesConfiguration({
         quarterTag: quarterTag.trim() || initialQuarterTag,
         freshnessInfo: freshnessInfo.trim() || initialFreshnessInfo,
-        rates: items.map((it) => ({
-          instrumentId: it.instrumentId,
-          ratePercent: it.ratePercent,
-          compounding: it.compounding,
-          source: it.source,
-        })),
+        rates: items.map((it) => {
+          const isEdited =
+            it.ratePercent !== it.initialRatePercent || it.source !== it.initialSource;
+          return {
+            instrumentId: it.instrumentId,
+            ratePercent: it.ratePercent,
+            compounding: it.compounding,
+            source: it.source,
+            origin: isEdited ? 'Manual' : it.origin,
+            lastSyncedAt: isEdited ? null : it.lastSyncedAt,
+            originNote: isEdited ? 'Manually edited in Rate Configurator' : it.originNote,
+          };
+        }),
       });
 
       // Update snapshots
       setItems((prev) =>
-        prev.map((it) => ({
-          ...it,
-          initialRatePercent: it.ratePercent,
-          initialCompounding: it.compounding,
-          initialSource: it.source,
-        }))
+        prev.map((it) => {
+          const isEdited =
+            it.ratePercent !== it.initialRatePercent || it.source !== it.initialSource;
+          return {
+            ...it,
+            origin: isEdited ? 'Manual' : it.origin,
+            originNote: isEdited ? 'Manually edited in Rate Configurator' : it.originNote,
+            initialRatePercent: it.ratePercent,
+            initialCompounding: it.compounding,
+            initialSource: it.source,
+          };
+        })
       );
 
       showNotification('success', 'Rate configuration saved & persisted to rates-config.json successfully!');
@@ -174,6 +246,42 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
       showNotification('error', `Failed to save configuration: ${err.message}`);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSyncLiveRates = async () => {
+    try {
+      setIsSyncingLive(true);
+      const synced = await syncLiveRates();
+
+      setQuarterTag(synced.quarterTag);
+      setFreshnessInfo(synced.freshnessInfo);
+      setItems(
+        synced.rates.map((r) => ({
+          ...r,
+          origin: r.origin || 'Default',
+          initialRatePercent: r.ratePercent,
+          initialCompounding: r.compounding,
+          initialSource: r.source,
+        }))
+      );
+
+      if (synced.liveCount > 0) {
+        showNotification(
+          'success',
+          `Synced ${synced.liveCount} Live 5Y CAGR rates via AMFI · ${synced.defaultFallbackCount} Default fallback.`
+        );
+      } else {
+        showNotification(
+          'error',
+          `Live market sources unreachable — all ${synced.defaultFallbackCount} instruments reverted to defaults.`
+        );
+      }
+      onRatesUpdated();
+    } catch (err: any) {
+      showNotification('error', `Live sync failed (defaults retained): ${err.message}`);
+    } finally {
+      setIsSyncingLive(false);
     }
   };
 
@@ -199,20 +307,16 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
     }
   };
 
-  // Filter items according to search and category tab
+  // Filter items according to search, origin bifurcation, and category tab
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      // Category tab match
-      let matchesCategory = true;
-      if (selectedCategory === 'EQUITY_ALL') {
-        matchesCategory = item.category === 'EquityGrowth' || item.category === 'EquityMidSmallCap';
-      } else if (selectedCategory === 'ALTERNATES') {
-        matchesCategory = item.category === 'Gold' || item.category === 'Alternates';
-      } else if (selectedCategory !== 'ALL') {
-        matchesCategory = item.category === selectedCategory;
+      // Origin filter match
+      if (originFilter !== 'ALL' && getEffectiveOrigin(item) !== originFilter) {
+        return false;
       }
 
-      if (!matchesCategory) return false;
+      // Category tab match
+      if (!matchesCategoryTab(item.category, selectedCategory)) return false;
 
       // Search match
       if (!searchQuery.trim()) return true;
@@ -221,10 +325,11 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
         item.name.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
         item.source.toLowerCase().includes(q) ||
-        item.taxTreatment.toLowerCase().includes(q)
+        item.taxTreatment.toLowerCase().includes(q) ||
+        (item.origin || '').toLowerCase().includes(q)
       );
     });
-  }, [items, selectedCategory, searchQuery]);
+  }, [items, selectedCategory, originFilter, searchQuery]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 dark:bg-black/85 backdrop-blur-sm animate-fadeIn">
@@ -251,10 +356,19 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+            <button
+              onClick={handleSyncLiveRates}
+              disabled={isSyncingLive || isResetting || isSaving}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/50 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              title="Fetch 5-year CAGR live from official open AMFI JSON feed (mfapi.in); falls back cleanly to defaults if unavailable"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingLive ? 'animate-spin' : ''}`} />
+              {isSyncingLive ? 'Syncing AMFI...' : 'Sync Live (5Y CAGR)'}
+            </button>
             <button
               onClick={handleResetToDefaults}
-              disabled={isResetting || isSaving}
+              disabled={isResetting || isSaving || isSyncingLive}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white hover:bg-slate-100 dark:bg-slate-700/60 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-medium transition-colors cursor-pointer"
               title="Reset all rates to built-in official circular defaults"
             >
@@ -329,23 +443,112 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
           )}
         </div>
 
+        {/* Origin Bifurcation & Filter Strip */}
+        <div className="px-4 py-2 bg-white dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
+              <Globe className="w-3.5 h-3.5 text-emerald-500" />
+              Rate Origin:
+            </span>
+            <button
+              type="button"
+              onClick={() => setOriginFilter('ALL')}
+              className={`px-2.5 py-0.5 rounded-full font-semibold border transition-colors cursor-pointer ${
+                originFilter === 'ALL'
+                  ? 'bg-slate-800 text-white border-slate-700 dark:bg-slate-200 dark:text-slate-900'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              All ({items.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setOriginFilter('Live')}
+              className={`px-2.5 py-0.5 rounded-full font-semibold border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                originFilter === 'Live'
+                  ? 'bg-emerald-600 text-white border-emerald-500'
+                  : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:border-emerald-400'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+              Live Online ({originCounts.live})
+            </button>
+            <button
+              type="button"
+              onClick={() => setOriginFilter('Default')}
+              className={`px-2.5 py-0.5 rounded-full font-semibold border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                originFilter === 'Default'
+                  ? 'bg-slate-700 text-white border-slate-600'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block" />
+              Default / Fallback ({originCounts.def})
+            </button>
+            {originCounts.manual > 0 && (
+              <button
+                type="button"
+                onClick={() => setOriginFilter('Manual')}
+                className={`px-2.5 py-0.5 rounded-full font-semibold border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  originFilter === 'Manual'
+                    ? 'bg-amber-600 text-white border-amber-500'
+                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
+                Manual Edit ({originCounts.manual})
+              </button>
+            )}
+          </div>
+          <span className="text-[10px] text-slate-400 dark:text-slate-500">
+            Legal open AMFI 5Y CAGR feed · Non-market &amp; failed fetches stay at Defaults
+          </span>
+        </div>
+
         {/* Filter bar: Tabs + Search input */}
         <div className="px-4 py-2.5 bg-slate-100/70 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-700/80 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-          {/* Category Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0 scrollbar-thin">
+          {/* Category Tabs with per-category Live vs Default indicator */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-thin">
             {CATEGORY_TABS.map((tab) => {
               const isActive = selectedCategory === tab.id;
+              const stats = categoryStats[tab.id] || { total: 0, live: 0, def: 0, manual: 0 };
+              const allLive = stats.total > 0 && stats.live === stats.total;
+              const partialLive = stats.live > 0 && stats.live < stats.total;
+
               return (
                 <button
                   key={tab.id}
                   onClick={() => setSelectedCategory(tab.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  title={`${tab.label}: ${stats.live} Live, ${stats.def} Default${stats.manual > 0 ? `, ${stats.manual} Manual` : ''}`}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 ${
                     isActive
                       ? 'bg-teal-100 dark:bg-teal-500/20 text-teal-800 dark:text-teal-300 border border-teal-300 dark:border-teal-500/50'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/40'
                   }`}
                 >
-                  {tab.label}
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      allLive
+                        ? 'bg-emerald-500 animate-pulse'
+                        : partialLive
+                        ? 'bg-teal-400'
+                        : 'bg-slate-400 dark:bg-slate-500'
+                    }`}
+                  />
+                  <span>{tab.label}</span>
+                  {stats.total > 0 && (
+                    <span
+                      className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold border ${
+                        allLive
+                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                          : partialLive
+                          ? 'bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border-teal-300 dark:border-teal-700'
+                          : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700'
+                      }`}
+                    >
+                      {stats.live > 0 ? `${stats.live}/${stats.total} Live` : 'Default'}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -370,6 +573,7 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
             <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 shadow-xs z-10">
               <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 uppercase text-[10px] tracking-wider">
                 <th className="py-2.5 px-3">Instrument</th>
+                <th className="py-2.5 px-3">Data Origin</th>
                 <th className="py-2.5 px-3">Category</th>
                 <th className="py-2.5 px-3 w-28">Rate (% p.a.)</th>
                 <th className="py-2.5 px-3 w-36">Compounding</th>
@@ -382,7 +586,7 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
               {filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500">
+                  <td colSpan={9} className="py-8 text-center text-slate-500">
                     No instruments found matching your search.
                   </td>
                 </tr>
@@ -392,6 +596,7 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
                     r.ratePercent !== r.initialRatePercent ||
                     r.compounding !== r.initialCompounding ||
                     r.source !== r.initialSource;
+                  const effectiveOrigin = getEffectiveOrigin(r);
 
                   return (
                     <tr
@@ -413,6 +618,35 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" title="Modified" />
                           )}
                         </div>
+                      </td>
+
+                      {/* Data Origin (Live vs Default vs Manual) */}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <span
+                          title={r.originNote || (effectiveOrigin === 'Live' ? 'Fetched live from AMFI 5Y CAGR' : 'Using verified default')}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            effectiveOrigin === 'Live'
+                              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                              : effectiveOrigin === 'Manual'
+                              ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              effectiveOrigin === 'Live'
+                                ? 'bg-emerald-500 animate-pulse'
+                                : effectiveOrigin === 'Manual'
+                                ? 'bg-amber-500'
+                                : 'bg-slate-400'
+                            }`}
+                          />
+                          {effectiveOrigin === 'Live'
+                            ? 'LIVE · 5Y'
+                            : effectiveOrigin === 'Manual'
+                            ? 'MANUAL'
+                            : 'DEFAULT'}
+                        </span>
                       </td>
 
                       {/* Category */}

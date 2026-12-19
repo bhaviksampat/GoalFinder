@@ -225,4 +225,200 @@ public class InvestmentServiceTests
         Assert.Single(childEdOnly);
         Assert.Equal("Priya", childEdOnly[0].UserName);
     }
+
+    [Fact]
+    public async Task CreateAsync_WithStocksInstrument_MapsToStocksCategory()
+    {
+        var dto = new CreateInvestmentDto
+        {
+            UserName = "Bhavik",
+            InstrumentType = InstrumentId.Stocks,
+            Platform = "Zerodha Kite",
+            InvestedAmount = 500000m,
+            StartDate = DateTime.UtcNow,
+            GoalTag = GoalType.GeneralWealth,
+            Status = InvestmentStatus.Active,
+            Notes = "Direct Bluechip and Growth Equities"
+        };
+
+        var created = await _service.CreateAsync(dto);
+
+        Assert.NotNull(created);
+        Assert.Equal(InstrumentId.Stocks, created.InstrumentType);
+        Assert.Equal(InstrumentCategory.Stocks, created.Category);
+        Assert.Equal("Stocks", created.CategoryName);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithMutualFundsInstrument_MapsToMutualFundsCategory()
+    {
+        var dto = new CreateInvestmentDto
+        {
+            UserName = "Ananya",
+            InstrumentType = InstrumentId.GeneralMutualFund,
+            Platform = "Groww",
+            InvestedAmount = 300000m,
+            StartDate = DateTime.UtcNow,
+            GoalTag = GoalType.GeneralWealth,
+            Status = InvestmentStatus.Active,
+            Notes = "Existing diversified MF portfolio with 7-8% XIRR"
+        };
+
+        var created = await _service.CreateAsync(dto);
+
+        Assert.NotNull(created);
+        Assert.Equal(InstrumentId.GeneralMutualFund, created.InstrumentType);
+        Assert.Equal(InstrumentCategory.MutualFunds, created.Category);
+        Assert.Equal("Mutual Funds", created.CategoryName);
+        Assert.Equal(7.5m, created.EstimatedRatePercent);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithPhysicalGold_ComputesApproximateValueFromGramsAndRate()
+    {
+        var dto = new CreateInvestmentDto
+        {
+            UserName = "Priya",
+            InstrumentType = InstrumentId.PhysicalGold,
+            Platform = "HDFC Bank Locker",
+            InvestedAmount = 250000m,
+            QuantityInGrams = 50m,
+            CurrentPricePerGram = 7800m,
+            StartDate = DateTime.UtcNow.AddYears(-3),
+            GoalTag = GoalType.ChildEducationMarriage,
+            Status = InvestmentStatus.Active,
+            Notes = "24K gold coins & jewellery"
+        };
+
+        var created = await _service.CreateAsync(dto);
+
+        Assert.NotNull(created);
+        Assert.Equal(InstrumentId.PhysicalGold, created.InstrumentType);
+        Assert.Equal(InstrumentCategory.PhysicalGold, created.Category);
+        Assert.Equal("Physical Gold", created.CategoryName);
+        Assert.Equal(50m, created.QuantityInGrams);
+        Assert.Equal(7800m, created.CurrentPricePerGram);
+        Assert.Equal(390000m, created.EstimatedCurrentValue);
+        Assert.Equal(140000m, created.EstimatedGainLoss);
+    }
+
+    [Fact]
+    public async Task AnalyzeBreakOrderAsync_RanksMaturedAndLiquidAboveLockedAndNoteProtected()
+    {
+        // 1. Locked ELSS (started 1 year ago, 3-yr statutory lock-in)
+        await _service.CreateAsync(new CreateInvestmentDto
+        {
+            UserName = "Bhavik",
+            InstrumentType = InstrumentId.ELSS,
+            Platform = "Groww",
+            InvestedAmount = 150000m,
+            StartDate = DateTime.UtcNow.AddYears(-1),
+            GoalTag = GoalType.GeneralWealth,
+            Status = InvestmentStatus.Active,
+            Notes = "Tax saver equity"
+        });
+
+        // 2. Open-ended Arbitrage Fund marked "Do not break before 2030"
+        await _service.CreateAsync(new CreateInvestmentDto
+        {
+            UserName = "Priya",
+            InstrumentType = InstrumentId.ArbitrageFund,
+            Platform = "Zerodha Coin",
+            InvestedAmount = 200000m,
+            StartDate = DateTime.UtcNow.AddMonths(-6),
+            GoalTag = GoalType.ChildEducationMarriage,
+            Status = InvestmentStatus.Active,
+            Notes = "Do not break before 2030!"
+        });
+
+        // 3. Matured Bank FD (ideal break #1)
+        await _service.CreateAsync(new CreateInvestmentDto
+        {
+            UserName = "Bhavik",
+            InstrumentType = InstrumentId.BankFD,
+            Platform = "HDFC Bank",
+            InvestedAmount = 120000m,
+            StartDate = DateTime.UtcNow.AddYears(-2),
+            MaturityDate = DateTime.UtcNow.AddDays(-15),
+            GoalTag = GoalType.ShortPurchase,
+            Status = InvestmentStatus.Matured,
+            Notes = "Matured short term FD"
+        });
+
+        // 4. Open-ended Liquid Fund for Emergency Fund (ideal break #2)
+        await _service.CreateAsync(new CreateInvestmentDto
+        {
+            UserName = "Priya",
+            InstrumentType = InstrumentId.LiquidFund,
+            Platform = "Kuvera",
+            InvestedAmount = 150000m,
+            StartDate = DateTime.UtcNow.AddMonths(-3),
+            GoalTag = GoalType.EmergencyFund,
+            Status = InvestmentStatus.Active,
+            Notes = "Emergency cash buffer"
+        });
+
+        var plan = await _service.AnalyzeBreakOrderAsync(new BreakAdvisorRequestDto
+        {
+            AmountNeeded = 200000m
+        });
+
+        Assert.Equal(4, plan.RankedHoldings.Count);
+        Assert.Equal(0m, plan.ShortfallAmount);
+
+        // Top 2 must be Matured FD & Liquid Fund
+        var first = plan.RankedHoldings[0];
+        var second = plan.RankedHoldings[1];
+        Assert.True(first.Investment.InstrumentType is InstrumentId.BankFD or InstrumentId.LiquidFund);
+        Assert.True(second.Investment.InstrumentType is InstrumentId.BankFD or InstrumentId.LiquidFund);
+        Assert.True(first.SuggestedWithdrawalAmount > 0m);
+        Assert.True(second.SuggestedWithdrawalAmount > 0m);
+        Assert.Equal(200000m, plan.RankedHoldings.Sum(x => x.SuggestedWithdrawalAmount));
+
+        // Note-protected and Statutorily Locked must have 0 suggested withdrawal and sit at bottom
+        var protectedItem = plan.RankedHoldings.First(x => x.Investment.InstrumentType == InstrumentId.ArbitrageFund);
+        Assert.True(protectedItem.ProtectedByUserNote);
+        Assert.Equal("LockedOrProtected", protectedItem.Tier);
+        Assert.Equal(0m, protectedItem.SuggestedWithdrawalAmount);
+
+        var lockedItem = plan.RankedHoldings.First(x => x.Investment.InstrumentType == InstrumentId.ELSS);
+        Assert.True(lockedItem.IsStatutorilyLocked);
+        Assert.Equal("LockedOrProtected", lockedItem.Tier);
+        Assert.Equal(0m, lockedItem.SuggestedWithdrawalAmount);
+    }
+
+    [Fact]
+    public async Task AnalyzeBreakOrderAsync_ReportsShortfall_WhenSafeHoldingsInsufficient()
+    {
+        await _service.CreateAsync(new CreateInvestmentDto
+        {
+            UserName = "Bhavik",
+            InstrumentType = InstrumentId.LiquidFund,
+            Platform = "Groww",
+            InvestedAmount = 100000m,
+            StartDate = DateTime.UtcNow,
+            GoalTag = GoalType.EmergencyFund,
+            Status = InvestmentStatus.Active
+        });
+
+        await _service.CreateAsync(new CreateInvestmentDto
+        {
+            UserName = "Bhavik",
+            InstrumentType = InstrumentId.TaxSaverFD_5Yr,
+            Platform = "SBI",
+            InvestedAmount = 150000m,
+            StartDate = DateTime.UtcNow.AddYears(-1),
+            MaturityDate = DateTime.UtcNow.AddYears(4),
+            GoalTag = GoalType.GeneralWealth,
+            Status = InvestmentStatus.Active
+        });
+
+        var plan = await _service.AnalyzeBreakOrderAsync(new BreakAdvisorRequestDto
+        {
+            AmountNeeded = 180000m
+        });
+
+        Assert.Equal(100000m, plan.TotalSafelyAvailable);
+        Assert.Equal(80000m, plan.ShortfallAmount);
+    }
 }

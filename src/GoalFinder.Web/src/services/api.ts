@@ -50,6 +50,25 @@ export async function resetRatesConfiguration(): Promise<void> {
   }
 }
 
+export async function syncLiveRates(): Promise<import('../types').SyncLiveRatesResponse> {
+  const res = await fetch(`${API_BASE}/rates/sync-live`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to sync live rates: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function fetchLiveGoldPrices(): Promise<import('../types').LiveGoldPriceResponse> {
+  const res = await fetch(`${API_BASE}/rates/live-gold`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch live gold prices: ${res.statusText}`);
+  }
+  return res.json();
+}
+
 export async function getRecommendations(context: GoalContext): Promise<RecommendationResult> {
   const payload = {
     ...context,
@@ -161,6 +180,21 @@ export async function deleteInvestment(id: string): Promise<void> {
   if (!res.ok) {
     throw new Error(`Failed to delete investment: ${res.statusText}`);
   }
+}
+
+export async function fetchBreakAdvisorPlan(
+  req: import('../types').BreakAdvisorRequest
+): Promise<import('../types').BreakAdvisorResponse> {
+  const res = await fetch(`${API_BASE}/investments/break-advisor`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Failed to analyze liquidation order: ${text || res.statusText}`);
+  }
+  return res.json();
 }
 
 

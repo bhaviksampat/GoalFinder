@@ -26,6 +26,9 @@ public class EffectiveRateDto
     public string Compounding { get; set; } = "Annually";
     public string Source { get; set; } = string.Empty;
     public string QuarterTag { get; set; } = "Jul–Sep 2026";
+    public string Origin { get; set; } = "Default";
+    public DateTime? LastSyncedAt { get; set; }
+    public string? OriginNote { get; set; }
 }
 
 public class JsonRateRepository : IRateRepository
@@ -83,6 +86,11 @@ public class JsonRateRepository : IRateRepository
                         if (Enum.TryParse<InstrumentId>(item.InstrumentId, true, out var instId))
                         {
                             Enum.TryParse<CompoundingFrequency>(item.Compounding, true, out var comp);
+                            if (!Enum.TryParse<RateOrigin>(item.Origin, true, out var origin))
+                            {
+                                origin = RateOrigin.Default;
+                            }
+
                             _rates[instId] = new EffectiveRate
                             {
                                 InstrumentId = instId,
@@ -91,10 +99,17 @@ public class JsonRateRepository : IRateRepository
                                 EffectiveTo = item.EffectiveTo,
                                 Compounding = comp,
                                 Source = item.Source,
-                                QuarterTag = item.QuarterTag
+                                QuarterTag = item.QuarterTag,
+                                Origin = origin,
+                                LastSyncedAt = item.LastSyncedAt,
+                                OriginNote = item.OriginNote
                             };
                         }
                     }
+
+                    // Fill in defaults for any instruments missing from disk
+                    FillMissingDefaults();
+
                     _logger.LogInformation("Loaded {Count} active rates from {Path} for quarter {Quarter}", _rates.Count, _configFilePath, _quarterTag);
                     return;
                 }
@@ -109,39 +124,65 @@ public class JsonRateRepository : IRateRepository
         PopulateDefaultRates();
     }
 
+    private void FillMissingDefaults()
+    {
+        var defaults = GetDefaultRatesDict();
+        foreach (var (key, value) in defaults)
+        {
+            if (!_rates.ContainsKey(key))
+            {
+                _rates[key] = value;
+            }
+        }
+    }
+
     private void PopulateDefaultRates()
     {
-        _rates[InstrumentId.PPF] = new EffectiveRate { InstrumentId = InstrumentId.PPF, RatePercent = 7.1m, QuarterTag = "Jul–Sep 2026", Source = "MoF Circular" };
-        _rates[InstrumentId.EPF_VPF] = new EffectiveRate { InstrumentId = InstrumentId.EPF_VPF, RatePercent = 8.25m, QuarterTag = "Jul–Sep 2026", Source = "EPFO" };
-        _rates[InstrumentId.SukanyaSamriddhi] = new EffectiveRate { InstrumentId = InstrumentId.SukanyaSamriddhi, RatePercent = 8.2m, QuarterTag = "Jul–Sep 2026", Source = "MoF Circular" };
-        _rates[InstrumentId.NSC_5Yr] = new EffectiveRate { InstrumentId = InstrumentId.NSC_5Yr, RatePercent = 7.7m, QuarterTag = "Jul–Sep 2026", Source = "MoF Circular" };
-        _rates[InstrumentId.SCSS] = new EffectiveRate { InstrumentId = InstrumentId.SCSS, RatePercent = 8.2m, QuarterTag = "Jul–Sep 2026", Source = "MoF Circular" };
-        _rates[InstrumentId.PostOfficeTD_5Yr] = new EffectiveRate { InstrumentId = InstrumentId.PostOfficeTD_5Yr, RatePercent = 7.5m, QuarterTag = "Jul–Sep 2026", Source = "DoP Table" };
-        _rates[InstrumentId.PostOfficeMIS] = new EffectiveRate { InstrumentId = InstrumentId.PostOfficeMIS, RatePercent = 7.4m, QuarterTag = "Jul–Sep 2026", Source = "DoP Table" };
-        _rates[InstrumentId.KVP] = new EffectiveRate { InstrumentId = InstrumentId.KVP, RatePercent = 7.5m, QuarterTag = "Jul–Sep 2026", Source = "DoP Table" };
-        _rates[InstrumentId.SavingsAccount] = new EffectiveRate { InstrumentId = InstrumentId.SavingsAccount, RatePercent = 3.5m, QuarterTag = "Jul–Sep 2026", Source = "Bank Average" };
-        _rates[InstrumentId.BankFD] = new EffectiveRate { InstrumentId = InstrumentId.BankFD, RatePercent = 7.0m, QuarterTag = "Jul–Sep 2026", Source = "Bank Card Rates" };
-        _rates[InstrumentId.TaxSaverFD_5Yr] = new EffectiveRate { InstrumentId = InstrumentId.TaxSaverFD_5Yr, RatePercent = 6.8m, QuarterTag = "Jul–Sep 2026", Source = "Bank Card Rates" };
-        _rates[InstrumentId.RecurringDeposit] = new EffectiveRate { InstrumentId = InstrumentId.RecurringDeposit, RatePercent = 6.8m, QuarterTag = "Jul–Sep 2026", Source = "Bank Card Rates" };
-        _rates[InstrumentId.LiquidFund] = new EffectiveRate { InstrumentId = InstrumentId.LiquidFund, RatePercent = 6.6m, QuarterTag = "Jul–Sep 2026", Source = "Money Market" };
-        _rates[InstrumentId.DebtMutualFund_Short] = new EffectiveRate { InstrumentId = InstrumentId.DebtMutualFund_Short, RatePercent = 7.2m, QuarterTag = "Jul–Sep 2026", Source = "AMFI YTM" };
-        _rates[InstrumentId.CorporateBondFund] = new EffectiveRate { InstrumentId = InstrumentId.CorporateBondFund, RatePercent = 7.4m, QuarterTag = "Jul–Sep 2026", Source = "Corporate Bond YTM" };
-        _rates[InstrumentId.ArbitrageFund] = new EffectiveRate { InstrumentId = InstrumentId.ArbitrageFund, RatePercent = 7.1m, QuarterTag = "Jul–Sep 2026", Source = "Arbitrage Category 1-Yr Average" };
-        _rates[InstrumentId.BalancedAdvantageFund] = new EffectiveRate { InstrumentId = InstrumentId.BalancedAdvantageFund, RatePercent = 10.2m, QuarterTag = "Jul–Sep 2026", Source = "BAF Category CAGR" };
+        var defaults = GetDefaultRatesDict();
+        foreach (var (key, value) in defaults)
+        {
+            _rates[key] = value;
+        }
+    }
 
-        _rates[InstrumentId.AggressiveHybridFund] = new EffectiveRate { InstrumentId = InstrumentId.AggressiveHybridFund, RatePercent = 11.2m, QuarterTag = "Jul–Sep 2026", Source = "Hybrid CAGR" };
-        _rates[InstrumentId.MultiAssetAllocationFund] = new EffectiveRate { InstrumentId = InstrumentId.MultiAssetAllocationFund, RatePercent = 10.5m, QuarterTag = "Jul–Sep 2026", Source = "Multi-Asset CAGR" };
-        _rates[InstrumentId.IndexFund_Nifty50] = new EffectiveRate { InstrumentId = InstrumentId.IndexFund_Nifty50, RatePercent = 11.8m, QuarterTag = "Jul–Sep 2026", Source = "Nifty 50 CAGR" };
-        _rates[InstrumentId.IndexFund_Nifty500] = new EffectiveRate { InstrumentId = InstrumentId.IndexFund_Nifty500, RatePercent = 12.0m, QuarterTag = "Jul–Sep 2026", Source = "Index CAGR" };
-        _rates[InstrumentId.FlexiCapFund] = new EffectiveRate { InstrumentId = InstrumentId.FlexiCapFund, RatePercent = 12.8m, QuarterTag = "Jul–Sep 2026", Source = "Category CAGR" };
-        _rates[InstrumentId.LargeAndMidCapFund] = new EffectiveRate { InstrumentId = InstrumentId.LargeAndMidCapFund, RatePercent = 13.2m, QuarterTag = "Jul–Sep 2026", Source = "Category CAGR" };
-        _rates[InstrumentId.ELSS] = new EffectiveRate { InstrumentId = InstrumentId.ELSS, RatePercent = 12.8m, QuarterTag = "Jul–Sep 2026", Source = "Category CAGR" };
-        _rates[InstrumentId.MidCapFund] = new EffectiveRate { InstrumentId = InstrumentId.MidCapFund, RatePercent = 14.5m, QuarterTag = "Jul–Sep 2026", Source = "Mid Cap CAGR" };
-        _rates[InstrumentId.SmallCapFund] = new EffectiveRate { InstrumentId = InstrumentId.SmallCapFund, RatePercent = 16.0m, QuarterTag = "Jul–Sep 2026", Source = "Small Cap CAGR" };
-        _rates[InstrumentId.GoldETF] = new EffectiveRate { InstrumentId = InstrumentId.GoldETF, RatePercent = 9.0m, QuarterTag = "Jul–Sep 2026", Source = "Gold CAGR" };
-        _rates[InstrumentId.GoldMutualFund] = new EffectiveRate { InstrumentId = InstrumentId.GoldMutualFund, RatePercent = 8.8m, QuarterTag = "Jul–Sep 2026", Source = "Gold FoF" };
-        _rates[InstrumentId.REITs_InvITs] = new EffectiveRate { InstrumentId = InstrumentId.REITs_InvITs, RatePercent = 8.0m, QuarterTag = "Jul–Sep 2026", Source = "Yield + Growth" };
-        _rates[InstrumentId.GSecs_RetailDirect] = new EffectiveRate { InstrumentId = InstrumentId.GSecs_RetailDirect, RatePercent = 7.15m, QuarterTag = "Jul–Sep 2026", Source = "RBI Benchmark" };
+    private Dictionary<InstrumentId, EffectiveRate> GetDefaultRatesDict()
+    {
+        return new Dictionary<InstrumentId, EffectiveRate>
+        {
+            [InstrumentId.Stocks] = new EffectiveRate { InstrumentId = InstrumentId.Stocks, RatePercent = 13.0m, QuarterTag = "Jul–Sep 2026", Source = "Direct Equity / Nifty 500 CAGR" },
+            [InstrumentId.PPF] = new EffectiveRate { InstrumentId = InstrumentId.PPF, RatePercent = 7.1m, QuarterTag = "Jul–Sep 2026", Source = "MoF Circular" },
+            [InstrumentId.EPF_VPF] = new EffectiveRate { InstrumentId = InstrumentId.EPF_VPF, RatePercent = 8.25m, QuarterTag = "Jul–Sep 2026", Source = "EPFO" },
+            [InstrumentId.SukanyaSamriddhi] = new EffectiveRate { InstrumentId = InstrumentId.SukanyaSamriddhi, RatePercent = 8.2m, QuarterTag = "Jul–Sep 2026", Source = "MoF Circular" },
+            [InstrumentId.NSC_5Yr] = new EffectiveRate { InstrumentId = InstrumentId.NSC_5Yr, RatePercent = 7.7m, QuarterTag = "Jul–Sep 2026", Source = "MoF Circular" },
+            [InstrumentId.SCSS] = new EffectiveRate { InstrumentId = InstrumentId.SCSS, RatePercent = 8.2m, QuarterTag = "Jul–Sep 2026", Source = "MoF Circular" },
+            [InstrumentId.PostOfficeTD_5Yr] = new EffectiveRate { InstrumentId = InstrumentId.PostOfficeTD_5Yr, RatePercent = 7.5m, QuarterTag = "Jul–Sep 2026", Source = "DoP Table" },
+            [InstrumentId.PostOfficeMIS] = new EffectiveRate { InstrumentId = InstrumentId.PostOfficeMIS, RatePercent = 7.4m, QuarterTag = "Jul–Sep 2026", Source = "DoP Table" },
+            [InstrumentId.KVP] = new EffectiveRate { InstrumentId = InstrumentId.KVP, RatePercent = 7.5m, QuarterTag = "Jul–Sep 2026", Source = "DoP Table" },
+            [InstrumentId.SavingsAccount] = new EffectiveRate { InstrumentId = InstrumentId.SavingsAccount, RatePercent = 3.5m, QuarterTag = "Jul–Sep 2026", Source = "Bank Average" },
+            [InstrumentId.BankFD] = new EffectiveRate { InstrumentId = InstrumentId.BankFD, RatePercent = 7.0m, QuarterTag = "Jul–Sep 2026", Source = "Bank Card Rates" },
+            [InstrumentId.TaxSaverFD_5Yr] = new EffectiveRate { InstrumentId = InstrumentId.TaxSaverFD_5Yr, RatePercent = 6.8m, QuarterTag = "Jul–Sep 2026", Source = "Bank Card Rates" },
+            [InstrumentId.RecurringDeposit] = new EffectiveRate { InstrumentId = InstrumentId.RecurringDeposit, RatePercent = 6.8m, QuarterTag = "Jul–Sep 2026", Source = "Bank Card Rates" },
+            [InstrumentId.LiquidFund] = new EffectiveRate { InstrumentId = InstrumentId.LiquidFund, RatePercent = 6.6m, QuarterTag = "Jul–Sep 2026", Source = "Money Market" },
+            [InstrumentId.DebtMutualFund_Short] = new EffectiveRate { InstrumentId = InstrumentId.DebtMutualFund_Short, RatePercent = 7.2m, QuarterTag = "Jul–Sep 2026", Source = "AMFI YTM" },
+            [InstrumentId.CorporateBondFund] = new EffectiveRate { InstrumentId = InstrumentId.CorporateBondFund, RatePercent = 7.4m, QuarterTag = "Jul–Sep 2026", Source = "Corporate Bond YTM" },
+            [InstrumentId.ArbitrageFund] = new EffectiveRate { InstrumentId = InstrumentId.ArbitrageFund, RatePercent = 7.1m, QuarterTag = "Jul–Sep 2026", Source = "Arbitrage Category 1-Yr Average" },
+            [InstrumentId.BalancedAdvantageFund] = new EffectiveRate { InstrumentId = InstrumentId.BalancedAdvantageFund, RatePercent = 10.2m, QuarterTag = "Jul–Sep 2026", Source = "BAF Category CAGR" },
+            [InstrumentId.AggressiveHybridFund] = new EffectiveRate { InstrumentId = InstrumentId.AggressiveHybridFund, RatePercent = 11.2m, QuarterTag = "Jul–Sep 2026", Source = "Hybrid CAGR" },
+            [InstrumentId.MultiAssetAllocationFund] = new EffectiveRate { InstrumentId = InstrumentId.MultiAssetAllocationFund, RatePercent = 10.5m, QuarterTag = "Jul–Sep 2026", Source = "Multi-Asset CAGR" },
+            [InstrumentId.IndexFund_Nifty50] = new EffectiveRate { InstrumentId = InstrumentId.IndexFund_Nifty50, RatePercent = 11.8m, QuarterTag = "Jul–Sep 2026", Source = "Nifty 50 CAGR" },
+            [InstrumentId.IndexFund_Nifty500] = new EffectiveRate { InstrumentId = InstrumentId.IndexFund_Nifty500, RatePercent = 12.0m, QuarterTag = "Jul–Sep 2026", Source = "Index CAGR" },
+            [InstrumentId.FlexiCapFund] = new EffectiveRate { InstrumentId = InstrumentId.FlexiCapFund, RatePercent = 12.8m, QuarterTag = "Jul–Sep 2026", Source = "Category CAGR" },
+            [InstrumentId.LargeAndMidCapFund] = new EffectiveRate { InstrumentId = InstrumentId.LargeAndMidCapFund, RatePercent = 13.2m, QuarterTag = "Jul–Sep 2026", Source = "Category CAGR" },
+            [InstrumentId.ELSS] = new EffectiveRate { InstrumentId = InstrumentId.ELSS, RatePercent = 12.8m, QuarterTag = "Jul–Sep 2026", Source = "Category CAGR" },
+            [InstrumentId.MidCapFund] = new EffectiveRate { InstrumentId = InstrumentId.MidCapFund, RatePercent = 14.5m, QuarterTag = "Jul–Sep 2026", Source = "Mid Cap CAGR" },
+            [InstrumentId.SmallCapFund] = new EffectiveRate { InstrumentId = InstrumentId.SmallCapFund, RatePercent = 16.0m, QuarterTag = "Jul–Sep 2026", Source = "Small Cap CAGR" },
+            [InstrumentId.GoldETF] = new EffectiveRate { InstrumentId = InstrumentId.GoldETF, RatePercent = 9.0m, QuarterTag = "Jul–Sep 2026", Source = "Gold CAGR" },
+            [InstrumentId.GoldMutualFund] = new EffectiveRate { InstrumentId = InstrumentId.GoldMutualFund, RatePercent = 8.8m, QuarterTag = "Jul–Sep 2026", Source = "Gold FoF" },
+            [InstrumentId.REITs_InvITs] = new EffectiveRate { InstrumentId = InstrumentId.REITs_InvITs, RatePercent = 8.0m, QuarterTag = "Jul–Sep 2026", Source = "Yield + Growth" },
+            [InstrumentId.GSecs_RetailDirect] = new EffectiveRate { InstrumentId = InstrumentId.GSecs_RetailDirect, RatePercent = 7.15m, QuarterTag = "Jul–Sep 2026", Source = "RBI Benchmark" },
+            [InstrumentId.GeneralMutualFund] = new EffectiveRate { InstrumentId = InstrumentId.GeneralMutualFund, RatePercent = 7.5m, QuarterTag = "Jul–Sep 2026", Source = "General MF Portfolio 7–8% XIRR" },
+            [InstrumentId.PhysicalGold] = new EffectiveRate { InstrumentId = InstrumentId.PhysicalGold, RatePercent = 9.0m, QuarterTag = "Jul–Sep 2026", Source = "Physical Gold CAGR Benchmark" }
+        };
     }
 
     public Task<IReadOnlyList<Instrument>> GetAllInstrumentsAsync(CancellationToken ct = default)
@@ -169,6 +210,11 @@ public class JsonRateRepository : IRateRepository
         return Task.FromResult(_freshnessInfo);
     }
 
+    public IReadOnlyDictionary<InstrumentId, EffectiveRate> GetBuiltInDefaults()
+    {
+        return GetDefaultRatesDict();
+    }
+
     public Task UpdateRateAsync(InstrumentId instrumentId, decimal newRatePercent, CancellationToken ct = default)
     {
         lock (_lock)
@@ -176,6 +222,8 @@ public class JsonRateRepository : IRateRepository
             if (_rates.TryGetValue(instrumentId, out var existing))
             {
                 existing.RatePercent = newRatePercent;
+                existing.Origin = RateOrigin.Manual;
+                existing.OriginNote = "Manually edited via API/UI";
             }
             else
             {
@@ -183,7 +231,9 @@ public class JsonRateRepository : IRateRepository
                 {
                     InstrumentId = instrumentId,
                     RatePercent = newRatePercent,
-                    QuarterTag = _quarterTag
+                    QuarterTag = _quarterTag,
+                    Origin = RateOrigin.Manual,
+                    OriginNote = "Manually edited via API/UI"
                 };
             }
 
@@ -211,11 +261,26 @@ public class JsonRateRepository : IRateRepository
             {
                 if (_rates.TryGetValue(update.InstrumentId, out var existing))
                 {
+                    bool changedValue = existing.RatePercent != update.RatePercent ||
+                                        (!string.IsNullOrWhiteSpace(update.Source) && existing.Source != update.Source);
+
                     existing.RatePercent = update.RatePercent;
                     existing.Compounding = update.Compounding;
                     if (!string.IsNullOrWhiteSpace(update.Source))
                         existing.Source = update.Source;
                     existing.QuarterTag = _quarterTag;
+
+                    if (update.Origin.HasValue)
+                    {
+                        existing.Origin = update.Origin.Value;
+                        existing.LastSyncedAt = update.LastSyncedAt ?? existing.LastSyncedAt;
+                        existing.OriginNote = update.OriginNote ?? existing.OriginNote;
+                    }
+                    else if (changedValue)
+                    {
+                        existing.Origin = RateOrigin.Manual;
+                        existing.OriginNote = "Manually edited in Rate Configurator";
+                    }
                 }
                 else
                 {
@@ -225,9 +290,47 @@ public class JsonRateRepository : IRateRepository
                         RatePercent = update.RatePercent,
                         Compounding = update.Compounding,
                         Source = update.Source,
-                        QuarterTag = _quarterTag
+                        QuarterTag = _quarterTag,
+                        Origin = update.Origin ?? RateOrigin.Manual,
+                        LastSyncedAt = update.LastSyncedAt,
+                        OriginNote = update.OriginNote ?? "Manually configured"
                     };
                 }
+            }
+
+            PersistToFileLocked();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task ApplyLiveRatesAsync(
+        IReadOnlyDictionary<InstrumentId, EffectiveRate> syncedRates,
+        string freshnessInfo,
+        CancellationToken ct = default)
+    {
+        lock (_lock)
+        {
+            if (!string.IsNullOrWhiteSpace(freshnessInfo))
+            {
+                _freshnessInfo = freshnessInfo;
+            }
+
+            foreach (var (instId, rate) in syncedRates)
+            {
+                _rates[instId] = new EffectiveRate
+                {
+                    InstrumentId = instId,
+                    RatePercent = rate.RatePercent,
+                    EffectiveFrom = rate.EffectiveFrom,
+                    EffectiveTo = rate.EffectiveTo,
+                    Compounding = rate.Compounding,
+                    Source = rate.Source,
+                    QuarterTag = rate.QuarterTag,
+                    Origin = rate.Origin,
+                    LastSyncedAt = rate.LastSyncedAt,
+                    OriginNote = rate.OriginNote
+                };
             }
 
             PersistToFileLocked();
@@ -266,7 +369,10 @@ public class JsonRateRepository : IRateRepository
                     EffectiveTo = r.EffectiveTo,
                     Compounding = r.Compounding.ToString(),
                     Source = r.Source,
-                    QuarterTag = r.QuarterTag
+                    QuarterTag = r.QuarterTag,
+                    Origin = r.Origin.ToString(),
+                    LastSyncedAt = r.LastSyncedAt,
+                    OriginNote = r.OriginNote
                 }).ToList()
             };
 

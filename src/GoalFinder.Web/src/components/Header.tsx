@@ -1,78 +1,119 @@
 import React from 'react';
-import { ShieldCheck, Calendar, SlidersHorizontal, Sparkles, Sun, Moon, Wallet } from 'lucide-react';
+import {
+  ShieldCheck,
+  SlidersHorizontal,
+  Sun,
+  Moon,
+  Wallet,
+  LayoutDashboard,
+} from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
 interface HeaderProps {
   quarterTag: string;
+  liveRatesCount?: number;
+  activeTab: 'planner' | 'tracker';
+  onTabChange: (tab: 'planner' | 'tracker') => void;
   onOpenRates: () => void;
-  onNavigateTracker?: () => void;
   isTrackerEnabled?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ quarterTag, onOpenRates, onNavigateTracker, isTrackerEnabled }) => {
-
+export const Header: React.FC<HeaderProps> = ({
+  quarterTag,
+  liveRatesCount = 0,
+  activeTab,
+  onTabChange,
+  onOpenRates,
+  isTrackerEnabled = true,
+}) => {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <header className="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30 transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <ShieldCheck className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white m-0">GoalFinder</h1>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/80 flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Safe-First
-              </span>
+    <header className="border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-30 transition-colors duration-200">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        {/* Left: Brand + Primary Navigation */}
+        <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center shadow-md shadow-emerald-500/20">
+              <ShieldCheck className="w-5 h-5 text-white" />
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 m-0">Goal-Based Safe Investment & SIP Planner</p>
+            <div className="hidden sm:block">
+              <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white m-0 leading-none">
+                GoalFinder
+              </h1>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5 leading-none">
+                Safe-First Wealth Planner
+              </p>
+            </div>
           </div>
+
+          {/* Primary Tab Switcher */}
+          <nav
+            aria-label="Primary sections"
+            className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-xl"
+          >
+            <button
+              type="button"
+              onClick={() => onTabChange('planner')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                activeTab === 'planner'
+                  ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-xs border border-slate-200/80 dark:border-slate-700'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>Goal Planner</span>
+            </button>
+
+            {isTrackerEnabled && (
+              <button
+                type="button"
+                onClick={() => onTabChange('tracker')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'tracker'
+                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-xs border border-slate-200/80 dark:border-slate-700'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                <span>Portfolio Ledger</span>
+              </button>
+            )}
+          </nav>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-300">
-            <Calendar className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-            <span>Rates: <strong className="text-slate-900 dark:text-white">{quarterTag}</strong></span>
-          </div>
-
-          {onNavigateTracker && isTrackerEnabled && (
-            <button
-              onClick={onNavigateTracker}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-300 transition-colors shadow-sm cursor-pointer"
-            >
-              <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Investments</span>
-            </button>
-          )}
-
+        {/* Right: Rate Config & Theme */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={onOpenRates}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors shadow-sm cursor-pointer"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+            title="Inspect & sync live market rates or edit defaults"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-            <span>Rate Config</span>
+            <SlidersHorizontal className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+            <span className="hidden md:inline">Rates:</span>
+            <strong className="text-slate-900 dark:text-white font-semibold hidden sm:inline">
+              {quarterTag}
+            </strong>
+            {liveRatesCount > 0 && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                {liveRatesCount} Live
+              </span>
+            )}
           </button>
 
-
-          {/* Light / Dark Mode Toggle */}
           <button
+            type="button"
             onClick={toggleTheme}
             aria-label="Toggle light or dark theme"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors shadow-sm cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
             title={theme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
           >
             {theme === 'dark' ? (
-              <>
-                <Sun className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden sm:inline">Light</span>
-              </>
+              <Sun className="w-4 h-4 text-amber-400" />
             ) : (
-              <>
-                <Moon className="w-3.5 h-3.5 text-indigo-600" />
-                <span className="hidden sm:inline">Dark</span>
-              </>
+              <Moon className="w-4 h-4 text-indigo-600" />
             )}
           </button>
         </div>

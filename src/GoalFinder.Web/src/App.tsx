@@ -1,22 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import type { GoalContext, GoalPreset, InstrumentRecommendation, RatesResponse, RecommendationResult } from './types';
-import { fetchFeatureFlags, fetchGoalPresets, fetchRates, getRecommendations } from './services/api';
+import React, { useState, useEffect, useRef } from 'react';
+import type {
+  GoalContext,
+  GoalPreset,
+  InstrumentRecommendation,
+  RatesResponse,
+  RecommendationResult,
+} from './types';
+import {
+  fetchFeatureFlags,
+  fetchGoalPresets,
+  fetchRates,
+  getRecommendations,
+} from './services/api';
 import { Header } from './components/Header';
 import { GoalInputForm } from './components/GoalInputForm';
 import { ResultsView } from './components/ResultsView';
 import { ScoreBreakdownModal } from './components/ScoreBreakdownModal';
 import { RateConfigModal } from './components/RateConfigModal';
 import { RatesFooter } from './components/RatesFooter';
-import { AlertTriangle, Sparkles, LayoutDashboard, BarChart3, ArrowLeft, ArrowRight, CheckCircle2, SlidersHorizontal, Download, Wallet } from 'lucide-react';
-import { StatCardShowcase } from './components/StatCardShowcase';
 import { InvestmentTracker } from './components/InvestmentTracker';
 import { formatLakhsCrores, monthsToYearsLabel } from './utils/formatters';
 import { generatePortfolioPdf } from './utils/pdfGenerator';
-
+import { AlertTriangle, Sparkles, Download, RefreshCw } from 'lucide-react';
 
 const initialContext: GoalContext = {
   goalType: 'ChildEducationMarriage',
   targetAmount: 2500000,
+  adjustForInflation: false,
+  inflationRatePercent: 6,
   horizonMonths: 144, // 12 years
   riskMode: 'SafePlusGrowth',
   taxRegime: 'Old',
@@ -38,13 +49,18 @@ export const App: React.FC = () => {
   const [showRatesModal, setShowRatesModal] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'planner' | 'statcards' | 'tracker'>('planner');
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const [activeTab, setActiveTab] = useState<'planner' | 'tracker'>('planner');
   const [isTrackerEnabled, setIsTrackerEnabled] = useState<boolean>(true);
+  const [visiblePoolIds, setVisiblePoolIds] = useState<string[]>([]);
+  const hasMountedRef = useRef<boolean>(false);
 
   const loadRatesAndPresets = async () => {
     try {
-      const [p, r, f] = await Promise.all([fetchGoalPresets(), fetchRates(), fetchFeatureFlags()]);
+      const [p, r, f] = await Promise.all([
+        fetchGoalPresets(),
+        fetchRates(),
+        fetchFeatureFlags(),
+      ]);
       setPresets(p);
       setRatesData(r);
       setIsTrackerEnabled(f.enablePortfolioTracker);
@@ -53,15 +69,28 @@ export const App: React.FC = () => {
     }
   };
 
+  const isContextValidForCalc = (ctx: GoalContext): boolean => {
+    if (ctx.investmentType === 'LumpSum') {
+      return !!ctx.lumpSumAmount && ctx.lumpSumAmount > 0;
+    }
+    return !!ctx.targetAmount && ctx.targetAmount > 0;
+  };
 
-  const handleCompute = async (currentCtx = context, autoAdvance = true) => {
+  const handleCompute = async (currentCtx = context) => {
+    if (!isContextValidForCalc(currentCtx)) return;
     try {
       setIsLoading(true);
       setError(null);
       const res = await getRecommendations(currentCtx);
       setResult(res);
-      if (autoAdvance) {
-        setCurrentStep(2);
+      if (!currentCtx.selectedInstrumentIds || currentCtx.selectedInstrumentIds.length === 0) {
+        setVisiblePoolIds(res.recommendations.map((r) => r.instrument.id));
+      } else {
+        setVisiblePoolIds((prev) => {
+          const merged = new Set(prev);
+          res.recommendations.forEach((r) => merged.add(r.instrument.id));
+          return Array.from(merged);
+        });
       }
     } catch (err: any) {
       setError(err.message || 'Failed to calculate recommendations');
@@ -72,299 +101,163 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     loadRatesAndPresets();
-    handleCompute(initialContext, false);
+    handleCompute(initialContext);
   }, []);
+
+  // Debounced live workbench sync when inputs change
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    if (!isContextValidForCalc(context)) return;
+
+    const delayMs = context.selectedInstrumentIds ? 120 : 350;
+    const timer = setTimeout(() => {
+      handleCompute(context);
+    }, delayMs);
+
+    return () => clearTimeout(timer);
+  }, [context]);
+
+  const handleToggleInstrument = (instrumentId: string) => {
+    if (!result) return;
+    const currentSelected = result.recommendations.map((r) => r.instrument.id);
+    let nextSelected: string[];
+
+    if (currentSelected.includes(instrumentId)) {
+      if (currentSelected.length <= 1) {
+        return; // Keep at least 1 instrument selected
+      }
+      nextSelected = currentSelected.filter((id) => id !== instrumentId);
+    } else {
+      nextSelected = [...currentSelected, instrumentId];
+      setVisiblePoolIds((prev) =>
+        prev.includes(instrumentId) ? prev : [...prev, instrumentId]
+      );
+    }
+
+    setContext((prev) => ({
+      ...prev,
+      selectedInstrumentIds: nextSelected,
+    }));
+  };
+
+  const handleResetSelection = () => {
+    setContext((prev) => ({
+      ...prev,
+      selectedInstrumentIds: undefined,
+    }));
+  };
+
+  const liveRatesCount =
+    ratesData?.rates.filter((r) => r.origin === 'Live').length ?? 0;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
       <Header
         quarterTag={ratesData?.quarterTag || 'Jul–Sep 2026'}
+        liveRatesCount={liveRatesCount}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         onOpenRates={() => setShowRatesModal(true)}
-        onNavigateTracker={() => setActiveTab('tracker')}
         isTrackerEnabled={isTrackerEnabled}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
-        {/* Intro banner with Tab Switcher */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white m-0">
-              {activeTab === 'tracker'
-                ? "Multi-User Investment Ledger & Purpose Tracker"
-                : "Safe-First Portfolio & SIP Generator"}
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 m-0">
-              {activeTab === 'tracker'
-                ? "Track multiple family members' existing investments, their intended goals, and exact maturity horizons."
-                : "Deterministic, tax-optimized allocation across Government Small Savings, Sovereign Bonds, Bank Deposits & Index Sleeves."}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center p-1 bg-slate-200/70 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl">
-              <button
-                onClick={() => setActiveTab('planner')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  activeTab === 'planner'
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                <LayoutDashboard className="w-3.5 h-3.5" />
-                <span>Goal Planner</span>
-              </button>
-
-              {isTrackerEnabled && (
-                <button
-                  onClick={() => setActiveTab('tracker')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    activeTab === 'tracker'
-                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  <Wallet className="w-3.5 h-3.5" />
-                  <span>Portfolio Tracker</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => setActiveTab('statcards')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  activeTab === 'statcards'
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-                <span>Stat Cards Demo</span>
-              </button>
-            </div>
-
-            <div className="hidden sm:flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 px-3 py-1.5 rounded-xl shrink-0">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Jul–Sep 2026 Engine</span>
-            </div>
-          </div>
-        </div>
-
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
         {error && (
-          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
+          <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Tab 1: Tracker View */}
         {activeTab === 'tracker' && isTrackerEnabled ? (
           <InvestmentTracker rates={ratesData?.rates || []} />
-        ) : activeTab === 'statcards' ? (
-          <StatCardShowcase result={result} />
         ) : (
-          /* Tab 2: Planner 2-Step Layout: Step 1 (Insert Data) & Step 2 (Showcase Result) */
-          <div className="space-y-6">
-
-            {/* 2-Step Stepper Progress Bar */}
-            <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-lg transition-colors">
-              <div className="flex items-center justify-between max-w-xl mx-auto relative">
-                {/* Connecting track */}
-                <div className="absolute top-1/2 left-10 right-10 -translate-y-1/2 h-0.5 bg-slate-200 dark:bg-slate-800 -z-0">
-                  <div
-                    className={`h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500 ${
-                      currentStep === 2 ? 'w-full' : 'w-0'
-                    }`}
-                  />
-                </div>
-
-                {/* Step 1 Button */}
-                <button
-                  onClick={() => setCurrentStep(1)}
-                  className={`relative z-10 flex items-center gap-3 px-3 py-2 rounded-xl transition-all cursor-pointer text-left ${
-                    currentStep === 1
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white ring-2 ring-emerald-500/60 shadow-md'
-                      : 'bg-white dark:bg-slate-900/90 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                >
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shadow-md transition-colors ${
-                      currentStep === 1
-                        ? 'bg-emerald-500 text-slate-950 font-black'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700'
-                    }`}
-                  >
-                    1
-                  </div>
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Step 1</div>
-                    <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">Insert Goal Data</div>
-                  </div>
-                </button>
-
-                {/* Step 2 Button */}
-                <button
-                  onClick={() => {
-                    if (result) setCurrentStep(2);
-                  }}
-                  disabled={!result && isLoading}
-                  className={`relative z-10 flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left ${
-                    !result && !isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                  } ${
-                    currentStep === 2
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white ring-2 ring-emerald-500/60 shadow-md'
-                      : 'bg-white dark:bg-slate-900/90 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                >
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shadow-md transition-colors ${
-                      currentStep === 2
-                        ? 'bg-emerald-500 text-slate-950 font-black'
-                        : result
-                        ? 'bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/50'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-300 dark:border-slate-700'
-                    }`}
-                  >
-                    {result && currentStep === 1 ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    ) : (
-                      '2'
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <span>Step 2</span>
-                      {result && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/60 font-medium">
-                          Ready
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">Showcase Results</div>
-                  </div>
-                </button>
-              </div>
+          /* Option A: Split Workbench — Left Inputs (6 cols) + Right Live Portfolio Output (6 cols) */
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Goal Configuration */}
+            <div className="xl:col-span-6 space-y-4">
+              <GoalInputForm
+                presets={presets}
+                context={context}
+                onChange={(updated) =>
+                  setContext({ ...updated, selectedInstrumentIds: undefined })
+                }
+                onSubmit={() => handleCompute(context)}
+                isLoading={isLoading}
+              />
             </div>
 
-            {/* STEP 1: INSERT DATA */}
-            {currentStep === 1 && (
-              <div className="space-y-6 animate-fadeIn">
-                <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm dark:shadow-lg transition-colors">
-                  <span className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium">
-                    <SlidersHorizontal className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>Step 1: Configure your financial goal, horizon, tax regime & risk appetite below</span>
+            {/* Right Column: Live Sticky Portfolio Results */}
+            <div className="xl:col-span-6 xl:sticky xl:top-20 space-y-4">
+              {/* Compact Live Output Action Header */}
+              <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    Live Portfolio Plan
                   </span>
-                  {result && (
-                    <button
-                      onClick={() => setCurrentStep(2)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-emerald-700 dark:text-emerald-400 border border-slate-300 dark:border-slate-700 text-xs font-semibold transition-all cursor-pointer shadow-sm self-start sm:self-auto shrink-0"
-                    >
-                      <span>Showcase Results</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                  <span className="text-slate-300 dark:text-slate-700">|</span>
+                  <span className="text-slate-600 dark:text-slate-400">
+                    {formatLakhsCrores(context.targetAmount)} ·{' '}
+                    {monthsToYearsLabel(context.horizonMonths)} · {context.riskMode}
+                  </span>
+                  {isLoading && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[10px] font-semibold">
+                      <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+                      Syncing...
+                    </span>
                   )}
                 </div>
 
-                <GoalInputForm
-                  presets={presets}
-                  context={context}
-                  onChange={(updated) => {
-                    setContext(updated);
-                  }}
-                  onSubmit={() => handleCompute(context, true)}
-                  isLoading={isLoading}
-                />
-              </div>
-            )}
-
-            {/* STEP 2: SHOWCASE RESULT */}
-            {currentStep === 2 && (
-              <div className="space-y-6 animate-fadeIn">
-                {/* Step 2 Action & Summary Bar */}
-                <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm dark:shadow-lg transition-colors">
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  {result && (
                     <button
-                      onClick={() => setCurrentStep(1)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold transition-all cursor-pointer shadow-sm group"
+                      type="button"
+                      onClick={() => generatePortfolioPdf(result)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                      title="Download clean PDF report"
                     >
-                      <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                      <span>Edit Goal Data</span>
+                      <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>Export PDF</span>
                     </button>
-
-                    <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">|</span>
-
-                    {/* Summary Badges */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300">
-                        Target: <strong className="text-slate-900 dark:text-white">{formatLakhsCrores(context.targetAmount)}</strong>
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300">
-                        Horizon: <strong className="text-slate-900 dark:text-white">{monthsToYearsLabel(context.horizonMonths)}</strong>
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300">
-                        Risk: <strong className="text-slate-900 dark:text-white">{context.riskMode}</strong>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 self-start sm:self-auto">
-                    {result && (
-                      <button
-                        onClick={() => generatePortfolioPdf(result)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold transition-all cursor-pointer shadow-sm"
-                        title="Download clean PDF report"
-                      >
-                        <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>Export PDF</span>
-                      </button>
-                    )}
-                    <button
-                      onClick={() => handleCompute(context, true)}
-                      disabled={isLoading}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-semibold shadow-md shadow-emerald-950 transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{isLoading ? 'Recalculating...' : 'Recalculate'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Results View */}
-                {result ? (
-                  <ResultsView
-                    result={result}
-                    onSelectInstrument={(rec) => setSelectedRec(rec)}
-                  />
-                ) : (
-                  <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-600 dark:text-slate-400 space-y-4 shadow-sm dark:shadow-none">
-                    <Sparkles className="w-8 h-8 text-slate-400 dark:text-slate-600 mx-auto" />
-                    <div>
-                      <p className="text-base font-semibold text-slate-900 dark:text-slate-200">No calculation yet</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Please return to Step 1 and submit your goal parameters to generate your portfolio.</p>
-                    </div>
-                    <button
-                      onClick={() => setCurrentStep(1)}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
-                    >
-                      Go to Step 1: Insert Data
-                    </button>
-                  </div>
-                )}
-
-                {/* Bottom Back Helper */}
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
+                  )}
                   <button
-                    onClick={() => setCurrentStep(1)}
-                    className="flex items-center gap-1.5 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => handleCompute(context)}
+                    disabled={isLoading}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back to Step 1 (Adjust parameters)</span>
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                    <span>Recalculate</span>
                   </button>
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500">Step 2 of 2: Recommended Portfolio</span>
                 </div>
               </div>
-            )}
+
+              {result ? (
+                <ResultsView
+                  result={result}
+                  onSelectInstrument={(rec) => setSelectedRec(rec)}
+                  visiblePoolIds={visiblePoolIds}
+                  onToggleInstrument={handleToggleInstrument}
+                  onResetSelection={handleResetSelection}
+                  isCustomSelection={!!(context.selectedInstrumentIds && context.selectedInstrumentIds.length > 0)}
+                  compact
+                />
+              ) : (
+                <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-500 dark:text-slate-400 space-y-3">
+                  <Sparkles className="w-7 h-7 text-slate-400 mx-auto" />
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 m-0">
+                    Configure your goal on the left to generate your allocation
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         )}
-    </main>
+      </main>
 
       {/* Score Breakdown Modal ("Why it ranked here") */}
       <ScoreBreakdownModal
@@ -372,7 +265,7 @@ export const App: React.FC = () => {
         onClose={() => setSelectedRec(null)}
       />
 
-      {/* Rate Config & Simulation Modal */}
+      {/* Rate Config & Live Market Sync Modal */}
       {showRatesModal && ratesData && (
         <RateConfigModal
           rates={ratesData.rates}

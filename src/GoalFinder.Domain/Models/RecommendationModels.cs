@@ -29,6 +29,7 @@ public class InstrumentRecommendation
     public decimal LumpSumAmount { get; set; }
     public decimal LumpSumFutureValue { get; set; }
     public decimal AllocationPercent { get; set; }
+    public bool IsSelected { get; set; } = true;
     public ScoreBreakdown ScoreBreakdown { get; set; } = null!;
     public string FitHighlight { get; set; } = string.Empty;
 }
@@ -38,6 +39,10 @@ public class RecommendationResult
     public GoalContext Goal { get; set; } = null!;
     public string InvestmentType { get; set; } = "Sip";
     public decimal TargetAmount { get; set; }
+    public bool IsInflationAdjusted { get; set; }
+    public decimal InflationRatePercent { get; set; }
+    public decimal TodaysValueTargetAmount { get; set; }
+    public decimal InflationImpactAmount { get; set; }
     public int HorizonMonths { get; set; }
     public decimal CurrentSavingsLumpSum { get; set; }
     public decimal DirectLumpSumInvested { get; set; }
@@ -50,6 +55,7 @@ public class RecommendationResult
     public decimal TotalEquityPercent { get; set; }
     public decimal TotalDebtPercent { get; set; }
     public List<InstrumentRecommendation> Recommendations { get; set; } = new();
+    public List<InstrumentRecommendation> RankedPool { get; set; } = new();
     public string RatesQuarterTag { get; set; } = "Jul–Sep 2026";
     public string RatesLastVerified { get; set; } = "Jul–Sep 2026 Quarter (Next small-savings review: 30 Sept 2026)";
 

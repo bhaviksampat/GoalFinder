@@ -11,10 +11,12 @@ namespace GoalFinder.Api.Controllers;
 public class RatesController : ControllerBase
 {
     private readonly IRateRepository _rateRepository;
+    private readonly ILiveMarketDataService _liveMarketDataService;
 
-    public RatesController(IRateRepository rateRepository)
+    public RatesController(IRateRepository rateRepository, ILiveMarketDataService liveMarketDataService)
     {
         _rateRepository = rateRepository;
+        _liveMarketDataService = liveMarketDataService;
     }
 
     [HttpGet]
@@ -43,7 +45,10 @@ public class RatesController : ControllerBase
                 LockInMonths = inst.LockInMonths,
                 Is80CEligible = inst.IsSection80CEligible,
                 RiskTier = inst.RiskTier.ToString(),
-                TaxTreatment = rule.TreatmentType.ToString()
+                TaxTreatment = rule.TreatmentType.ToString(),
+                Origin = rate.Origin.ToString(),
+                LastSyncedAt = rate.LastSyncedAt,
+                OriginNote = rate.OriginNote
             };
         }).ToList();
 
@@ -53,6 +58,20 @@ public class RatesController : ControllerBase
             FreshnessInfo = freshness,
             Rates = list
         });
+    }
+
+    [HttpPost("sync-live")]
+    public async Task<ActionResult<SyncLiveRatesResponseDto>> SyncLiveRates(CancellationToken ct)
+    {
+        var result = await _liveMarketDataService.FetchAndApplyLiveRatesAsync(ct);
+        return Ok(result);
+    }
+
+    [HttpGet("live-gold")]
+    public async Task<ActionResult<LiveGoldPriceDto>> GetLiveGoldPrices(CancellationToken ct)
+    {
+        var result = await _liveMarketDataService.GetLiveGoldPricesAsync(ct);
+        return Ok(result);
     }
 
     [HttpPut]

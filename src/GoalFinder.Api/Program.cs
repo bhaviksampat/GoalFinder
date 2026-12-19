@@ -4,6 +4,8 @@ using GoalFinder.Application.Interfaces;
 using GoalFinder.Application.Services;
 using GoalFinder.Domain.Services;
 using GoalFinder.Infrastructure.Repositories;
+using GoalFinder.Infrastructure.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +41,7 @@ builder.Services.AddScoped<RecommendationEngine>();
 // Infrastructure
 builder.Services.AddSingleton<IRateRepository, JsonRateRepository>();
 builder.Services.AddSingleton<IInvestmentRepository, JsonInvestmentRepository>();
+builder.Services.AddHttpClient<ILiveMarketDataService, LiveMarketDataService>();
 
 // Application services
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
@@ -53,10 +56,35 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
+
 app.UseCors("AllowAllDev");
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsProduction())
+{
+    app.UseHttpsRedirection();
+}
+
+var webRootPath = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+bool hasSpaStaticFiles = Directory.Exists(webRootPath);
+if (hasSpaStaticFiles)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapControllers();
 
+if (hasSpaStaticFiles)
+{
+    app.MapFallbackToFile("index.html");
+}
+
 app.Run();
+
+public partial class Program { }

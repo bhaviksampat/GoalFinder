@@ -136,6 +136,38 @@ public static class TaxRulesCatalog
         // Gold & Alternates
         [InstrumentId.GoldETF] = new TaxRule { InstrumentId = InstrumentId.GoldETF, TreatmentType = TaxTreatmentType.GoldCapitalGains, LtcgRatePercent = 12.5m, StcgRatePercent = 20.0m, Notes = "LTCG 12.5% for >12 months holding." },
         [InstrumentId.GoldMutualFund] = new TaxRule { InstrumentId = InstrumentId.GoldMutualFund, TreatmentType = TaxTreatmentType.GoldCapitalGains, LtcgRatePercent = 12.5m, StcgRatePercent = 20.0m, Notes = "LTCG 12.5% for >24 months holding." },
-        [InstrumentId.REITs_InvITs] = new TaxRule { InstrumentId = InstrumentId.REITs_InvITs, TreatmentType = TaxTreatmentType.AlternateHybrid, Notes = "Yield taxed at slab, capital gains taxed like equity." }
+        [InstrumentId.REITs_InvITs] = new TaxRule { InstrumentId = InstrumentId.REITs_InvITs, TreatmentType = TaxTreatmentType.AlternateHybrid, Notes = "Yield taxed at slab, capital gains taxed like equity." },
+
+        // Direct Equity / Stocks
+        [InstrumentId.Stocks] = new TaxRule
+        {
+            InstrumentId = InstrumentId.Stocks,
+            TreatmentType = TaxTreatmentType.EquityCapitalGains,
+            LtcgRatePercent = 12.5m,
+            StcgRatePercent = 20.0m,
+            LtcgExemptionLimit = 125000m,
+            Notes = "Sec 112A: LTCG 12.5% above ₹1.25L annual exemption. Sec 111A: STCG 20% for <=12 months."
+        },
+
+        // General Mutual Funds
+        [InstrumentId.GeneralMutualFund] = new TaxRule
+        {
+            InstrumentId = InstrumentId.GeneralMutualFund,
+            TreatmentType = TaxTreatmentType.EquityCapitalGains,
+            LtcgRatePercent = 12.5m,
+            StcgRatePercent = 20.0m,
+            LtcgExemptionLimit = 125000m,
+            Notes = "Standard mutual fund capital gains: 12.5% LTCG above ₹1.25L exemption."
+        },
+
+        // Physical Gold
+        [InstrumentId.PhysicalGold] = new TaxRule
+        {
+            InstrumentId = InstrumentId.PhysicalGold,
+            TreatmentType = TaxTreatmentType.GoldCapitalGains,
+            LtcgRatePercent = 12.5m,
+            StcgRatePercent = 20.0m,
+            Notes = "Finance Act 2024: LTCG 12.5% for >24 months holding (without indexation). STCG at slab rate."
+        }
     };
 }
