@@ -130,7 +130,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         {isLumpSumOnly ? (
           <>
             {/* Direct Lump Sum Invested */}
-            <div className="bg-gradient-to-br from-teal-900/60 to-slate-900/90 border border-teal-500/40 p-4 rounded-2xl shadow-lg relative overflow-hidden">
+            <div className="bg-gradient-to-br from-teal-900 to-slate-900 border border-teal-500/50 p-4 rounded-2xl shadow-lg relative overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 bg-teal-500/10 rounded-full blur-xl pointer-events-none" />
               <div className="text-[11px] uppercase tracking-wider text-teal-300 font-bold">
                 Direct Lump Sum Invested
@@ -172,7 +172,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         ) : isBoth ? (
           <>
             {/* Required SIP */}
-            <div className="bg-gradient-to-br from-emerald-900/60 to-slate-900/90 border border-emerald-500/40 p-4 rounded-2xl shadow-lg relative overflow-hidden">
+            <div className="bg-gradient-to-br from-emerald-900 to-slate-900 border border-emerald-500/50 p-4 rounded-2xl shadow-lg relative overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
               <div className="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">
                 Required Monthly SIP
@@ -222,7 +222,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         ) : (
           <>
             {/* Required SIP */}
-            <div className="bg-gradient-to-br from-emerald-900/60 to-slate-900/90 border border-emerald-500/40 p-4 rounded-2xl shadow-lg relative overflow-hidden">
+            <div className="bg-gradient-to-br from-emerald-900 to-slate-900 border border-emerald-500/50 p-4 rounded-2xl shadow-lg relative overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
               <div className="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">
                 Required Monthly SIP
@@ -285,38 +285,38 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           </>
         )}
 
-        {/* 4th Card: Blended Return */}
+            {/* Blended Return */}
         <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-4 rounded-2xl shadow-xs dark:shadow-none">
-          <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold flex items-center gap-1">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            Blended Portfolio Return
+          <div className="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300 font-bold flex items-center gap-1.5">
+            <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            Est. Yearly Return
           </div>
           <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
-            ~{blendedAnnualReturn.toFixed(1)}% <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">p.a.</span>
+            ~{blendedAnnualReturn.toFixed(1)}% <span className="text-sm text-slate-600 dark:text-slate-300 font-normal">p.a.</span>
           </div>
-          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">
-            Post-Tax: ~{blendedPostTaxReturn.toFixed(1)}% effective
+          <div className="text-xs sm:text-sm text-emerald-700 dark:text-emerald-400 mt-1 font-semibold">
+            After tax: ~{blendedPostTaxReturn.toFixed(1)}% per year
           </div>
         </div>
       </div>
 
       {/* Asset Allocation Split Banner */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs dark:shadow-md">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-400 flex items-center justify-center">
-            <PieChart className="w-4 h-4" />
+      <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-500/20 text-teal-800 dark:text-teal-300 flex items-center justify-center shrink-0">
+            <PieChart className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span>Asset Allocation Split:</span>
-              <span className="text-teal-700 dark:text-teal-300 font-extrabold">{totalEquityPercent}% Equity & Hybrids</span>
-              <span className="text-slate-300 dark:text-slate-500">|</span>
-              <span className="text-emerald-700 dark:text-emerald-400 font-extrabold">{totalDebtPercent}% Safe Debt & Govt</span>
+            <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+              <span>Your Money Split:</span>
+              <span className="text-teal-700 dark:text-teal-300 font-extrabold">{totalEquityPercent}% Growth Funds</span>
+              <span className="text-slate-400">|</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-extrabold">{totalDebtPercent}% Safe Govt &amp; Savings</span>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 m-0 mt-0.5">
               {totalEquityPercent > 0
-                ? 'Blends wealth-building equity mutual funds with capital-guaranteed safety anchors.'
-                : '100% focused on capital preservation and guaranteed fixed income.'}
+                ? 'Combines steady long-term growth mutual funds with capital-safe anchors.'
+                : '100% focused on keeping your principal safe with guaranteed returns.'}
             </p>
           </div>
         </div>
@@ -364,20 +364,20 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2 m-0">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2 m-0">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   <span>
-                    Ranked Recommendations ({recommendations.length} Selected)
+                    Where to Invest ({recommendations.length} Selected)
                   </span>
                   {isCustomSelection && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-300 dark:border-teal-700 font-bold normal-case">
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-200 border border-teal-300 dark:border-teal-700 font-bold">
                       Custom Split
                     </span>
                   )}
                 </h3>
                 {onToggleInstrument && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5">
-                    Check or uncheck instruments to automatically recalculate amounts &amp; % allocation.
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 m-0 mt-1">
+                    Tick or untick any option below to automatically adjust your monthly split.
                   </p>
                 )}
               </div>
@@ -438,6 +438,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                           {onToggleInstrument && (
                             <input
                               type="checkbox"
+                              aria-label={`Select ${rec.instrument.name}`}
                               checked={isChecked}
                               disabled={isOnlySelected}
                               onChange={() => onToggleInstrument(rec.instrument.id)}
@@ -448,7 +449,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                                   ? 'Uncheck to exclude from allocation'
                                   : 'Check to include in allocation'
                               }
-                              className="w-4 h-4 rounded accent-emerald-600 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                              className="w-5 h-5 rounded accent-emerald-600 cursor-pointer disabled:cursor-not-allowed shrink-0"
                             />
                           )}
                           <span
@@ -468,7 +469,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
                           {/* Category Badge */}
                           <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${getCategoryBadgeColor(
+                            className={`text-xs font-semibold px-2.5 py-0.5 rounded-lg border ${getCategoryBadgeColor(
                               rec.instrument.category
                             )}`}
                           >
@@ -477,41 +478,41 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
                           {/* Risk Tier Badge */}
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                            className={`text-xs font-bold px-2.5 py-0.5 rounded-lg border ${
                               rec.instrument.riskTier === 'Tier0_Guaranteed'
-                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700'
                                 : rec.instrument.riskTier === 'Tier1_Low'
-                                ? 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-800'
+                                ? 'bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-700'
                                 : rec.instrument.riskTier === 'Tier2_Moderate'
-                                ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-800'
-                                : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                                ? 'bg-teal-100 dark:bg-teal-950 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-700'
+                                : 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'
                             }`}
                           >
                             {rec.instrument.riskTier === 'Tier0_Guaranteed'
-                              ? 'Capital Guaranteed'
+                              ? 'Guaranteed Safe'
                               : rec.instrument.riskTier === 'Tier1_Low'
                               ? 'Low Risk Debt'
                               : rec.instrument.riskTier === 'Tier2_Moderate'
-                              ? 'Moderate (Hybrid/BAF)'
+                              ? 'Balanced Growth'
                               : 'High Growth Equity'}
                           </span>
 
                           {/* 80C Badge */}
                           {rec.instrument.isSection80CEligible && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
-                              Sec 80C (Old)
+                            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-purple-100 dark:bg-purple-950 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-700">
+                              Tax Saver (80C)
                             </span>
                           )}
 
                           {/* Equity Tag */}
                           {isEq && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800 flex items-center gap-1">
-                              <Sparkles className="w-3 h-3" /> Equity Sleeve
+                            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200 border border-blue-300 dark:border-blue-700 flex items-center gap-1">
+                              <Sparkles className="w-3.5 h-3.5" /> Growth Fund
                             </span>
                           )}
                         </div>
 
-                        <p className="text-xs text-slate-600 dark:text-slate-400 m-0 line-clamp-2">
+                        <p className="text-sm text-slate-700 dark:text-slate-300 m-0 pt-0.5">
                           {rec.fitHighlight || rec.instrument.description}
                         </p>
                       </div>
@@ -577,35 +578,35 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectInstrument(rec)}
-                          className="mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/80 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-600 transition-colors flex items-center gap-1 cursor-pointer"
+                          className="mt-2 min-h-10 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/80 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 transition-colors flex items-center gap-1.5 cursor-pointer"
                         >
-                          <HelpCircle className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                          <HelpCircle className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                           <span>Why this ranked here</span>
                         </button>
                       </div>
                     </div>
 
                     {/* Sub-details row */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 mt-3 border-t border-slate-200 dark:border-slate-700/50 text-[11px] text-slate-600 dark:text-slate-300">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 mt-3 border-t border-slate-200 dark:border-slate-700/50 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
                       <div>
-                        <span className="text-slate-500 dark:text-slate-400 block">Expected Return:</span>
-                        <strong className="text-slate-800 dark:text-slate-200">{rec.nominalRate.toFixed(2)}% CAGR/p.a.</strong>
+                        <span className="text-slate-600 dark:text-slate-400 block">Expected Return:</span>
+                        <strong className="text-slate-900 dark:text-white">{rec.nominalRate.toFixed(2)}% per yr</strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 dark:text-slate-400 block">Post-Tax Yield:</span>
-                        <strong className="text-emerald-600 dark:text-emerald-400">{rec.postTaxRate.toFixed(2)}% p.a.</strong>
+                        <span className="text-slate-600 dark:text-slate-400 block">After-Tax Return:</span>
+                        <strong className="text-emerald-700 dark:text-emerald-400">{rec.postTaxRate.toFixed(2)}% per yr</strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 dark:text-slate-400 block">Lock-In Tenure:</span>
-                        <span className="text-slate-800 dark:text-slate-200">
+                        <span className="text-slate-600 dark:text-slate-400 block">Lock-In Period:</span>
+                        <span className="text-slate-900 dark:text-white font-medium">
                           {rec.instrument.lockInMonths === 0
-                            ? 'Zero (T+1 / T+2 exit)'
+                            ? 'Withdraw anytime'
                             : `${rec.instrument.lockInMonths} months`}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 dark:text-slate-400 block">Overall Score:</span>
-                        <strong className="text-amber-600 dark:text-amber-400">
+                        <span className="text-slate-600 dark:text-slate-400 block">Safety &amp; Fit Score:</span>
+                        <strong className="text-amber-700 dark:text-amber-400">
                           {rec.scoreBreakdown.finalScore.toFixed(1)} / 100
                         </strong>
                       </div>
@@ -639,33 +640,33 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                     {extraCandidates.map((cand) => (
                       <label
                         key={cand.instrument.id}
-                        className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer text-xs"
+                        className="min-h-14 px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer text-sm"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
                           <input
                             type="checkbox"
                             checked={false}
                             onChange={() => onToggleInstrument(cand.instrument.id)}
-                            className="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0"
+                            className="w-5 h-5 rounded accent-emerald-600 cursor-pointer shrink-0"
                           />
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 shrink-0">
                             #{cand.rank}
                           </span>
                           <div className="min-w-0">
                             <div className="font-semibold text-slate-900 dark:text-white truncate">
                               {cand.instrument.name}
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                            <div className="text-xs text-slate-600 dark:text-slate-300">
                               {getCategoryLabel(cand.instrument.category)} · Score {cand.scoreBreakdown.finalScore.toFixed(1)}/100
                             </div>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                          <div className="font-bold text-emerald-700 dark:text-emerald-400">
                             {cand.nominalRate.toFixed(2)}% p.a.
                           </div>
-                          <div className="text-[10px] text-slate-400">
-                            Post-tax {cand.postTaxRate.toFixed(2)}%
+                          <div className="text-xs text-slate-600 dark:text-slate-300">
+                            After-tax {cand.postTaxRate.toFixed(2)}%
                           </div>
                         </div>
                       </label>

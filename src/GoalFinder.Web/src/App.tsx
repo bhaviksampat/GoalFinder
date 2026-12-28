@@ -19,9 +19,9 @@ import { ScoreBreakdownModal } from './components/ScoreBreakdownModal';
 import { RateConfigModal } from './components/RateConfigModal';
 import { RatesFooter } from './components/RatesFooter';
 import { InvestmentTracker } from './components/InvestmentTracker';
-import { formatLakhsCrores, monthsToYearsLabel } from './utils/formatters';
+import { formatLakhsCrores, formatINR, monthsToYearsLabel } from './utils/formatters';
 import { generatePortfolioPdf } from './utils/pdfGenerator';
-import { AlertTriangle, Sparkles, Download, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Sparkles, Download, RefreshCw, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 const initialContext: GoalContext = {
   goalType: 'ChildEducationMarriage',
@@ -52,6 +52,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'planner' | 'tracker'>('planner');
   const [isTrackerEnabled, setIsTrackerEnabled] = useState<boolean>(true);
   const [visiblePoolIds, setVisiblePoolIds] = useState<string[]>([]);
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
   const hasMountedRef = useRef<boolean>(false);
 
   const loadRatesAndPresets = async () => {
@@ -175,86 +176,159 @@ export const App: React.FC = () => {
         {activeTab === 'tracker' && isTrackerEnabled ? (
           <InvestmentTracker rates={ratesData?.rates || []} />
         ) : (
-          /* Option A: Split Workbench — Left Inputs (6 cols) + Right Live Portfolio Output (6 cols) */
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-            {/* Left Column: Goal Configuration */}
-            <div className="xl:col-span-6 space-y-4">
-              <GoalInputForm
-                presets={presets}
-                context={context}
-                onChange={(updated) =>
-                  setContext({ ...updated, selectedInstrumentIds: undefined })
-                }
-                onSubmit={() => handleCompute(context)}
-                isLoading={isLoading}
-              />
-            </div>
+          /* Option 1: Calm Guided 3-Step Story Layout */
+          <div className="max-w-4xl mx-auto space-y-6">
+            {/* 3-Step Progress Bar */}
+            <nav
+              aria-label="Goal planning steps"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+            >
+              {[
+                { step: 1 as const, label: '1. Choose Goal', sub: 'What you are saving for' },
+                { step: 2 as const, label: '2. Amount & Time', sub: 'How much, when & safety' },
+                { step: 3 as const, label: '3. Your Simple Plan', sub: 'Where your money goes' },
+              ].map((item) => {
+                const isCurrent = wizardStep === item.step;
+                const isCompleted = wizardStep > item.step;
+                return (
+                  <button
+                    key={item.step}
+                    type="button"
+                    aria-current={isCurrent ? 'step' : undefined}
+                    onClick={() => setWizardStep(item.step)}
+                    className={`min-h-14 text-left px-4 py-3 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                      isCurrent
+                        ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-600 text-slate-900 dark:text-white shadow-xs'
+                        : isCompleted
+                        ? 'bg-white dark:bg-slate-900 border-emerald-300 dark:border-emerald-800 text-slate-800 dark:text-slate-200 hover:border-emerald-500'
+                        : 'bg-white/80 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-400'
+                    }`}
+                  >
+                    <div>
+                      <div className="text-sm font-bold leading-snug">{item.label}</div>
+                      <div className="text-xs text-slate-600 dark:text-slate-400">{item.sub}</div>
+                    </div>
+                    {isCompleted && (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
 
-            {/* Right Column: Live Sticky Portfolio Results */}
-            <div className="xl:col-span-6 xl:sticky xl:top-20 space-y-4">
-              {/* Compact Live Output Action Header */}
-              <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    Live Portfolio Plan
-                  </span>
-                  <span className="text-slate-300 dark:text-slate-700">|</span>
-                  <span className="text-slate-600 dark:text-slate-400">
-                    {formatLakhsCrores(context.targetAmount)} ·{' '}
-                    {monthsToYearsLabel(context.horizonMonths)} · {context.riskMode}
-                  </span>
-                  {isLoading && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[10px] font-semibold">
-                      <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-                      Syncing...
-                    </span>
-                  )}
-                </div>
+            {wizardStep < 3 ? (
+              <div className="space-y-4">
+                <GoalInputForm
+                  presets={presets}
+                  context={context}
+                  onChange={(updated) =>
+                    setContext({ ...updated, selectedInstrumentIds: undefined })
+                  }
+                  onSubmit={() => handleCompute(context)}
+                  isLoading={isLoading}
+                  wizardStep={wizardStep}
+                  onStepChange={setWizardStep}
+                />
 
-                <div className="flex items-center gap-2">
-                  {result && (
+                {/* Calm Live Estimate Bar so users can jump straight to Step 3 anytime */}
+                {result && (
+                  <div className="bg-slate-900 dark:bg-slate-900 border border-slate-700 text-white px-5 py-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                    <div className="space-y-0.5">
+                      <div className="text-xs uppercase tracking-wider text-emerald-300 font-bold">
+                        Live Estimate Ready
+                      </div>
+                      <div className="text-sm sm:text-base text-slate-100">
+                        {result.investmentType === 'LumpSum'
+                          ? `One-time ${formatINR(result.directLumpSumInvested ?? 0)} grows to ~${formatLakhsCrores(result.projectedMaturityCorpus ?? 0)}`
+                          : `Save ${formatINR(result.requiredMonthlySip)} / month for ${formatLakhsCrores(result.targetAmount)}`}
+                        {' · '}
+                        <span className="text-slate-300">{monthsToYearsLabel(context.horizonMonths)}</span>
+                      </div>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => generatePortfolioPdf(result)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-                      title="Download clean PDF report"
+                      onClick={() => setWizardStep(3)}
+                      className="min-h-11 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <span>Export PDF</span>
+                      <span>View Full Plan</span>
+                      <ArrowRight className="w-4 h-4" />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleCompute(context)}
-                    disabled={isLoading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-                    <span>Recalculate</span>
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Step 3 Action Header */}
+                <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 px-5 py-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setWizardStep(2)}
+                      className="min-h-10 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Edit Inputs</span>
+                    </button>
+                    <div className="text-sm">
+                      <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        Live Portfolio Plan
+                      </span>
+                      <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                        {formatLakhsCrores(context.targetAmount)} · {monthsToYearsLabel(context.horizonMonths)}
+                      </span>
+                    </div>
+                    {isLoading && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800 text-xs font-semibold">
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                        Updating...
+                      </span>
+                    )}
+                  </div>
 
-              {result ? (
-                <ResultsView
-                  result={result}
-                  onSelectInstrument={(rec) => setSelectedRec(rec)}
-                  visiblePoolIds={visiblePoolIds}
-                  onToggleInstrument={handleToggleInstrument}
-                  onResetSelection={handleResetSelection}
-                  isCustomSelection={!!(context.selectedInstrumentIds && context.selectedInstrumentIds.length > 0)}
-                  compact
-                />
-              ) : (
-                <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-500 dark:text-slate-400 space-y-3">
-                  <Sparkles className="w-7 h-7 text-slate-400 mx-auto" />
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 m-0">
-                    Configure your goal on the left to generate your allocation
-                  </p>
+                  <div className="flex items-center gap-2">
+                    {result && (
+                      <button
+                        type="button"
+                        onClick={() => generatePortfolioPdf(result)}
+                        className="min-h-10 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+                        title="Download clean PDF report"
+                      >
+                        <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <span>Export PDF</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleCompute(context)}
+                      disabled={isLoading}
+                      className="min-h-10 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+                      <span>Recalculate</span>
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
+
+                {result ? (
+                  <ResultsView
+                    result={result}
+                    onSelectInstrument={(rec) => setSelectedRec(rec)}
+                    visiblePoolIds={visiblePoolIds}
+                    onToggleInstrument={handleToggleInstrument}
+                    onResetSelection={handleResetSelection}
+                    isCustomSelection={!!(context.selectedInstrumentIds && context.selectedInstrumentIds.length > 0)}
+                  />
+                ) : (
+                  <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-600 dark:text-slate-300 space-y-3">
+                    <Sparkles className="w-7 h-7 text-slate-400 mx-auto" />
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 m-0">
+                      Complete Steps 1 &amp; 2 to view your personalized portfolio plan
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </main>

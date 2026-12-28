@@ -36,12 +36,12 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({
 
   return (
     <div className="bg-white dark:bg-slate-900/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col items-center gap-4 shadow-xs dark:shadow-none">
-      <div className="w-full flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-          {isLumpSumMode ? 'Lump Sum Portfolio Allocation Split' : 'Monthly SIP Portfolio Split'}
+      <div className="w-full flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 m-0">
+          {isLumpSumMode ? 'Where Your Lump Sum Goes' : 'Where Your Monthly Savings Go'}
         </h3>
-        <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-          {recommendations.length} Selected Instruments
+        <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+          {recommendations.length} {recommendations.length === 1 ? 'Pick' : 'Picks'}
         </span>
       </div>
 
@@ -83,13 +83,13 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({
 
         {/* Donut Center text */}
         <div className="absolute text-center flex flex-col items-center">
-          <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">
-            {isLumpSumMode ? 'Direct Lump Sum' : 'Total Monthly SIP'}
+          <span className="text-xs uppercase font-bold text-slate-600 dark:text-slate-300">
+            {isLumpSumMode ? 'One-Time Total' : 'Monthly Total'}
           </span>
-          <span className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <span className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             {formatINR(displayTotal)}
           </span>
-          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">100% Allocated</span>
+          <span className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">100% Split</span>
         </div>
       </div>
 
@@ -112,7 +112,7 @@ export const AllocationChart: React.FC<AllocationChartProps> = ({
       </div>
 
       {/* Legends */}
-      <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+      <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-1">
         {recommendations.map((rec, index) => {
           const itemAmount = isLumpSumMode ? (rec.lumpSumAmount || 0) : rec.monthlySipAmount;
           return (

@@ -86,10 +86,21 @@ describe('App full frontend integration flows', () => {
       </ThemeProvider>
     );
 
-    // 1. Initial boot renders Live Portfolio Plan + 2 Live header badge + initial SIP
+    // 1. Initial boot renders Step 1 ("What are you saving for?") + Live Estimate Ready + 2 Live header badge
+    await waitFor(() => {
+      expect(screen.getByText('What are you saving for?')).toBeInTheDocument();
+      expect(screen.getByText('2 Live')).toBeInTheDocument();
+      expect(screen.getByText('Live Estimate Ready')).toBeInTheDocument();
+    });
+
+    // Advance from Step 1 -> Step 2, verify Fine-tune drawer is collapsed by default, then See My Simple Plan -> Step 3
+    await user.click(screen.getByRole('button', { name: /Continue: Amount & Timeline/i }));
+    expect(screen.getByText('How much, when, and how safe?')).toBeInTheDocument();
+    expect(screen.queryByText('Adjust for rising prices (Inflation)')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /See My Simple Plan/i }));
     await waitFor(() => {
       expect(screen.getByText('Live Portfolio Plan')).toBeInTheDocument();
-      expect(screen.getByText('2 Live')).toBeInTheDocument();
       expect(screen.getAllByText('₹10,000').length).toBeGreaterThan(0);
     });
 
