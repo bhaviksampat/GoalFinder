@@ -53,9 +53,13 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
   const showStep2 = wizardStep === undefined || wizardStep === 2;
 
   const currentPreset = presets.find((p) => p.type === context.goalType) || presets[0];
+  const isNoGoal = !!context.hasNoSpecificGoal;
+  const hasEmergencyReserve = context.hasEmergencyReserve ?? true;
   const isEmergency = context.goalType === 'EmergencyFund';
-  const isBalancedAllowed = context.horizonMonths >= 36 && !isEmergency;
-  const isGrowthAllowed = context.horizonMonths >= 60 && !isEmergency;
+  const isBalancedAllowed =
+    context.horizonMonths >= 36 && !isEmergency && !(isNoGoal && !hasEmergencyReserve);
+  const isGrowthAllowed =
+    context.horizonMonths >= 60 && !isEmergency && !(isNoGoal && !hasEmergencyReserve);
 
   const calculateDateFromMonths = (monthsCount: number): string => {
     const d = new Date();
@@ -112,12 +116,35 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
     onChange({
       ...context,
       goalType: newType,
+      hasNoSpecificGoal: false,
       horizonMonths: defaultMonths,
       riskMode: nextMode,
       hasDaughterUnder10: newType === 'ChildEducationMarriage' ? context.hasDaughterUnder10 : false,
       desiredEquityPercent: isEmerg ? 0 : context.desiredEquityPercent,
       inferredScenario: undefined,
       targetDate: nextTargetDate,
+    });
+  };
+
+  const handleSelectNoGoal = () => {
+    const reserve = context.hasEmergencyReserve ?? true;
+    const months = context.horizonMonths >= 12 ? context.horizonMonths : 36;
+    onChange({
+      ...context,
+      goalType: 'GeneralWealth',
+      hasNoSpecificGoal: true,
+      hasEmergencyReserve: reserve,
+      monthlySurplusAmount:
+        context.monthlySurplusAmount && context.monthlySurplusAmount > 0
+          ? context.monthlySurplusAmount
+          : 15000,
+      horizonMonths: months,
+      adjustForInflation: false,
+      hasDaughterUnder10: false,
+      riskMode: !reserve ? 'Safe' : months >= 60 ? 'Growth' : months >= 36 ? 'Balanced' : 'Safe',
+      desiredEquityPercent: !reserve ? 0 : undefined,
+      inferredScenario: undefined,
+      targetDate: undefined,
     });
   };
 
@@ -202,7 +229,14 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
 
   const isSubmitDisabled =
     isLoading ||
-    (context.investmentType === 'LumpSum'
+    (isNoGoal
+      ? context.investmentType === 'LumpSum'
+        ? !context.lumpSumAmount || context.lumpSumAmount <= 0
+        : context.investmentType === 'Both'
+        ? (!context.lumpSumAmount || context.lumpSumAmount <= 0) &&
+          (!context.monthlySurplusAmount || context.monthlySurplusAmount <= 0)
+        : !context.monthlySurplusAmount || context.monthlySurplusAmount <= 0
+      : context.investmentType === 'LumpSum'
       ? !context.lumpSumAmount || context.lumpSumAmount <= 0
       : !context.targetAmount || context.targetAmount <= 0) ||
     (horizonMode === 'date' && !context.targetDate);
@@ -237,8 +271,33 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {/* Dedicated Surplus-First No-Goal Option */}
+            <button
+              type="button"
+              onClick={handleSelectNoGoal}
+              aria-pressed={isNoGoal}
+              className={`text-left p-4 rounded-2xl border-2 transition-all min-h-[96px] flex flex-col justify-between gap-2 cursor-pointer ${
+                isNoGoal
+                  ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-600 text-slate-900 dark:text-white shadow-sm'
+                  : 'bg-teal-50/40 dark:bg-slate-800/60 border-dashed border-teal-400 dark:border-teal-700 text-slate-800 dark:text-slate-200 hover:border-teal-600 hover:bg-teal-50/80 dark:hover:bg-slate-800'
+              }`}
+            >
+              <div>
+                <div className="font-bold text-base leading-snug">No Specific Goal Yet</div>
+                <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+                  I have spare cash or monthly savings and want a safe way to grow it.
+                </div>
+              </div>
+              <div className="text-xs font-semibold text-teal-800 dark:text-teal-300 pt-1 flex items-center justify-between gap-2">
+                <span>Flexible · Avoids lock-ins</span>
+                <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-teal-300 dark:border-teal-700">
+                  Surplus-First
+                </span>
+              </div>
+            </button>
+
             {presets.map((preset) => {
-              const isSelected = context.goalType === preset.type;
+              const isSelected = !isNoGoal && context.goalType === preset.type;
               return (
                 <button
                   key={preset.type}
@@ -268,11 +327,45 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             })}
           </div>
 
-          {currentPreset && (
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-200">
-              <strong className="text-emerald-700 dark:text-emerald-400">Why this matters: </strong>
-              {currentPreset.notes}
+          {isNoGoal ? (
+            <div className="p-4 rounded-2xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-300 dark:border-teal-800 space-y-3">
+              <div className="text-sm text-slate-800 dark:text-slate-200">
+                <strong className="text-teal-800 dark:text-teal-300">Surplus-First Plan: </strong>
+                Tell us how much you can invest and when you might need it—we prioritize flexible, low-lock-in options and project how your money grows over 1, 3, 5, and 10 years.
+              </div>
+              <div className="pt-2 border-t border-teal-200 dark:border-teal-800/60 flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="emergencyReserveCheck"
+                  checked={hasEmergencyReserve}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    onChange({
+                      ...context,
+                      hasEmergencyReserve: checked,
+                      riskMode: !checked ? 'Safe' : context.riskMode,
+                      desiredEquityPercent: !checked ? 0 : context.desiredEquityPercent,
+                    });
+                  }}
+                  className="mt-1 h-5 w-5 rounded accent-teal-600 cursor-pointer shrink-0"
+                />
+                <label htmlFor="emergencyReserveCheck" className="text-sm sm:text-base text-slate-900 dark:text-slate-100 cursor-pointer">
+                  <strong className="block">I already have 6 months of emergency expenses saved</strong>
+                  <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                    {hasEmergencyReserve
+                      ? 'Great — unlocks flexible growth or balanced wealth options based on your timeline.'
+                      : 'No problem — we will keep 100% of this surplus in zero-lock-in, market-safe options first.'}
+                  </span>
+                </label>
+              </div>
             </div>
+          ) : (
+            currentPreset && (
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-200">
+                <strong className="text-emerald-700 dark:text-emerald-400">Why this matters: </strong>
+                {currentPreset.notes}
+              </div>
+            )
           )}
 
           {context.goalType === 'ChildEducationMarriage' && (
@@ -525,10 +618,10 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                 <div className="space-y-2 pt-3 border-t border-indigo-200 dark:border-indigo-800">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="both-target" className="text-sm sm:text-base font-bold text-indigo-950 dark:text-indigo-200">
-                      2. Total final goal amount
+                      {isNoGoal ? '2. Ongoing monthly savings you can add' : '2. Total final goal amount'}
                     </label>
                     <span className="text-base font-bold text-indigo-800 dark:text-indigo-300">
-                      {formatLakhsCrores(context.targetAmount)}
+                      {formatLakhsCrores(isNoGoal ? context.monthlySurplusAmount || 0 : context.targetAmount)}
                     </span>
                   </div>
                   <div className="relative">
@@ -536,17 +629,19 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                     <input
                       id="both-target"
                       type="number"
-                      min={10000}
-                      step={10000}
-                      value={context.targetAmount || ''}
-                      onChange={(e) =>
-                        onChange({
-                          ...context,
-                          targetAmount: Math.max(0, parseFloat(e.target.value) || 0),
-                        })
-                      }
+                      min={1000}
+                      step={isNoGoal ? 1000 : 10000}
+                      value={(isNoGoal ? context.monthlySurplusAmount : context.targetAmount) || ''}
+                      onChange={(e) => {
+                        const v = Math.max(0, parseFloat(e.target.value) || 0);
+                        onChange(
+                          isNoGoal
+                            ? { ...context, monthlySurplusAmount: v }
+                            : { ...context, targetAmount: v }
+                        );
+                      }}
                       className="w-full min-h-12 pl-9 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 text-slate-900 dark:text-white font-bold text-lg"
-                      placeholder="e.g. 25,00,000"
+                      placeholder={isNoGoal ? 'e.g. 15,000' : 'e.g. 25,00,000'}
                       required
                     />
                   </div>
@@ -554,9 +649,73 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
               </div>
             )}
 
-            {/* SIP Only Target Input */}
+            {/* SIP Only Input (Target Goal OR Monthly Surplus in No-Goal Mode) */}
             {(!context.investmentType || context.investmentType === 'Sip') && (
-              <div className="space-y-3">
+              isNoGoal ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="monthly-surplus-input" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Target className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                      How much spare money can you invest each month?
+                    </label>
+                    <span className="text-lg font-extrabold text-teal-700 dark:text-teal-300">
+                      ₹{Math.round(context.monthlySurplusAmount || 0).toLocaleString('en-IN')} /mo
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-300 font-bold text-lg">
+                      ₹
+                    </span>
+                    <input
+                      id="monthly-surplus-input"
+                      type="number"
+                      min={1000}
+                      step={1000}
+                      value={context.monthlySurplusAmount || ''}
+                      onChange={(e) =>
+                        onChange({
+                          ...context,
+                          monthlySurplusAmount: Math.max(0, parseFloat(e.target.value) || 0),
+                        })
+                      }
+                      className="w-full min-h-12 pl-9 pr-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-teal-400 dark:border-teal-700 text-slate-900 dark:text-white font-bold text-lg"
+                      placeholder="e.g. 15,000"
+                      required
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { label: '+₹5,000', val: 5000 },
+                      { label: '+₹10,000', val: 10000 },
+                      { label: '+₹25,000', val: 25000 },
+                    ].map((chip) => (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() =>
+                          onChange({
+                            ...context,
+                            monthlySurplusAmount: (context.monthlySurplusAmount || 0) + chip.val,
+                          })
+                        }
+                        className="min-h-10 text-sm font-medium px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 cursor-pointer"
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => onChange({ ...context, monthlySurplusAmount: 15000 })}
+                      className="min-h-10 text-sm font-medium px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 ml-auto cursor-pointer"
+                    >
+                      Reset ₹15K
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor="target-amount-input" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <Target className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -614,6 +773,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                   </button>
                 </div>
               </div>
+              )
             )}
           </div>
 
@@ -622,7 +782,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <label className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Clock className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-                In how many years do you need it?
+                {isNoGoal ? 'Earliest you might need this money?' : 'In how many years do you need it?'}
               </label>
 
               <div className="inline-flex flex-wrap items-center bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-300 dark:border-slate-700 gap-1">
@@ -662,6 +822,40 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                 </button>
               </div>
             </div>
+
+            {isNoGoal && horizonMode === 'duration' && (
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: 'Anytime / Under 1 Yr', months: 12 },
+                  { label: '1 to 3 Years', months: 36 },
+                  { label: '5+ Years (Freedom Fund)', months: 60 },
+                ].map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => {
+                      let nextMode: RiskMode = context.riskMode;
+                      if (!hasEmergencyReserve || opt.months < 36) nextMode = 'Safe';
+                      else if (opt.months < 60 && nextMode === 'Growth') nextMode = 'Balanced';
+                      else if (opt.months >= 60 && hasEmergencyReserve) nextMode = 'Balanced';
+                      onChange({
+                        ...context,
+                        horizonMonths: opt.months,
+                        riskMode: nextMode,
+                        targetDate: undefined,
+                      });
+                    }}
+                    className={`min-h-10 px-3.5 py-1.5 rounded-xl border text-sm font-semibold cursor-pointer ${
+                      context.horizonMonths === opt.months
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-teal-500'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {horizonMode === 'smart' ? (
               <SmartHorizonPanel
@@ -890,6 +1084,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             {showAdvanced && (
               <div className="p-4 sm:p-5 space-y-5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
                 {/* Inflation */}
+                {!isNoGoal && (
                 <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-3">
                   <label className="flex items-center gap-3 cursor-pointer text-sm sm:text-base font-semibold text-slate-900 dark:text-amber-100">
                     <input
@@ -951,6 +1146,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Tax Regime & Slab */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

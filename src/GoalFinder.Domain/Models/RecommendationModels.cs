@@ -34,11 +34,24 @@ public class InstrumentRecommendation
     public string FitHighlight { get; set; } = string.Empty;
 }
 
+public class SurplusProjectionPoint
+{
+    public int Months { get; set; }
+    public decimal Years { get; set; }
+    public decimal TotalContributed { get; set; }
+    public decimal ProjectedCorpus { get; set; }
+    public decimal ProjectedCorpusPostTax { get; set; }
+}
+
 public class RecommendationResult
 {
     public GoalContext Goal { get; set; } = null!;
     public string InvestmentType { get; set; } = "Sip";
     public decimal TargetAmount { get; set; }
+    public bool IsSurplusFirstMode { get; set; }
+    public decimal MonthlySurplusInvested { get; set; }
+    public List<SurplusProjectionPoint> SurplusProjections { get; set; } = new();
+    public string? AdvisoryNote { get; set; }
     public bool IsInflationAdjusted { get; set; }
     public decimal InflationRatePercent { get; set; }
     public decimal TodaysValueTargetAmount { get; set; }

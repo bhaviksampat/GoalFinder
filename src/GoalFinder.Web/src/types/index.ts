@@ -108,14 +108,29 @@ export interface GoalContext {
   childCurrentAge?: number;
   isSeniorCitizen: boolean;
   isSalaried: boolean;
+  hasNoSpecificGoal?: boolean;
+  hasEmergencyReserve?: boolean;
+  monthlySurplusAmount?: number;
   inferredScenario?: 'conservative' | 'recommended' | 'relaxed';
   selectedInstrumentIds?: string[];
+}
+
+export interface SurplusProjectionPoint {
+  months: number;
+  years: number;
+  totalContributed: number;
+  projectedCorpus: number;
+  projectedCorpusPostTax: number;
 }
 
 
 export interface RecommendationResult {
   goal: GoalContext;
   targetAmount: number;
+  isSurplusFirstMode?: boolean;
+  monthlySurplusInvested?: number;
+  surplusProjections?: SurplusProjectionPoint[];
+  advisoryNote?: string;
   isInflationAdjusted?: boolean;
   inflationRatePercent?: number;
   todaysValueTargetAmount?: number;

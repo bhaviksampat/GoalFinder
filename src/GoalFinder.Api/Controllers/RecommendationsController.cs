@@ -40,6 +40,9 @@ public class RecommendationsController : ControllerBase
             ChildCurrentAge = request.ChildCurrentAge,
             IsSeniorCitizen = request.IsSeniorCitizen,
             IsSalaried = request.IsSalaried,
+            HasNoSpecificGoal = request.HasNoSpecificGoal,
+            HasEmergencyReserve = request.HasEmergencyReserve,
+            MonthlySurplusAmount = request.MonthlySurplusAmount,
             SelectedInstrumentIds = request.SelectedInstrumentIds
         };
 

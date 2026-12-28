@@ -71,6 +71,15 @@ export const App: React.FC = () => {
   };
 
   const isContextValidForCalc = (ctx: GoalContext): boolean => {
+    if (ctx.hasNoSpecificGoal) {
+      if (ctx.investmentType === 'LumpSum') {
+        return !!ctx.lumpSumAmount && ctx.lumpSumAmount > 0;
+      }
+      if (ctx.investmentType === 'Both') {
+        return (!!ctx.lumpSumAmount && ctx.lumpSumAmount > 0) || (!!ctx.monthlySurplusAmount && ctx.monthlySurplusAmount > 0);
+      }
+      return !!ctx.monthlySurplusAmount && ctx.monthlySurplusAmount > 0;
+    }
     if (ctx.investmentType === 'LumpSum') {
       return !!ctx.lumpSumAmount && ctx.lumpSumAmount > 0;
     }
@@ -238,7 +247,11 @@ export const App: React.FC = () => {
                         Live Estimate Ready
                       </div>
                       <div className="text-sm sm:text-base text-slate-100">
-                        {result.investmentType === 'LumpSum'
+                        {result.isSurplusFirstMode
+                          ? result.investmentType === 'LumpSum'
+                            ? `Invest ${formatINR(result.directLumpSumInvested ?? 0)} once → grows to ~${formatLakhsCrores(result.projectedMaturityCorpus ?? 0)}`
+                            : `Invest ${formatINR(result.monthlySurplusInvested ?? result.requiredMonthlySip)} / mo → grows to ~${formatLakhsCrores(result.projectedMaturityCorpus ?? 0)}`
+                          : result.investmentType === 'LumpSum'
                           ? `One-time ${formatINR(result.directLumpSumInvested ?? 0)} grows to ~${formatLakhsCrores(result.projectedMaturityCorpus ?? 0)}`
                           : `Save ${formatINR(result.requiredMonthlySip)} / month for ${formatLakhsCrores(result.targetAmount)}`}
                         {' · '}
@@ -275,7 +288,9 @@ export const App: React.FC = () => {
                         Live Portfolio Plan
                       </span>
                       <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                        {formatLakhsCrores(context.targetAmount)} · {monthsToYearsLabel(context.horizonMonths)}
+                        {context.hasNoSpecificGoal
+                          ? `Flexible Surplus Plan · ${monthsToYearsLabel(context.horizonMonths)}`
+                          : `${formatLakhsCrores(context.targetAmount)} · ${monthsToYearsLabel(context.horizonMonths)}`}
                       </span>
                     </div>
                     {isLoading && (

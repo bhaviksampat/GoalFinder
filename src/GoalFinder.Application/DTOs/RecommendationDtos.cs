@@ -27,6 +27,9 @@ public class RecommendationRequestDto
     public int? ChildCurrentAge { get; set; }
     public bool IsSeniorCitizen { get; set; }
     public bool IsSalaried { get; set; } = true;
+    public bool HasNoSpecificGoal { get; set; } = false;
+    public bool HasEmergencyReserve { get; set; } = true;
+    public decimal MonthlySurplusAmount { get; set; } = 0m;
     public List<InstrumentId>? SelectedInstrumentIds { get; set; }
 }
 
@@ -111,6 +114,9 @@ public class ScenarioRequestDto
     public int? ChildCurrentAge { get; set; }
     public bool IsSeniorCitizen { get; set; }
     public bool IsSalaried { get; set; } = true;
+    public bool HasNoSpecificGoal { get; set; } = false;
+    public bool HasEmergencyReserve { get; set; } = true;
+    public decimal MonthlySurplusAmount { get; set; } = 0m;
     public List<InstrumentId>? SelectedInstrumentIds { get; set; }
 }
 

@@ -186,6 +186,51 @@ describe('GoalInputForm', () => {
       expect.objectContaining({ investmentType: 'LumpSum' })
     );
   });
+
+  it('activates No Specific Goal Yet surplus-first mode and renders projections cleanly in ResultsView', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+
+    render(
+      <GoalInputForm
+        presets={mockPresets}
+        context={mockContext}
+        onChange={onChange}
+        onSubmit={vi.fn()}
+        isLoading={false}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /No Specific Goal Yet/i }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        goalType: 'GeneralWealth',
+        hasNoSpecificGoal: true,
+        monthlySurplusAmount: 15000,
+      })
+    );
+
+    render(
+      <ResultsView
+        result={{
+          ...mockRecommendationResult,
+          isSurplusFirstMode: true,
+          monthlySurplusInvested: 15000,
+          requiredMonthlySip: 15000,
+          advisoryNote: 'Flexible Wealth Mode enabled.',
+          surplusProjections: [
+            { months: 12, years: 1, totalContributed: 180000, projectedCorpus: 190000, projectedCorpusPostTax: 188000 },
+            { months: 36, years: 3, totalContributed: 540000, projectedCorpus: 620000, projectedCorpusPostTax: 605000 },
+          ],
+        }}
+        onSelectInstrument={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Advisor Guidance for Spare Money')).toBeInTheDocument();
+    expect(screen.getByText('Monthly Surplus Invested')).toBeInTheDocument();
+    expect(screen.getByText('How Your Spare Money Can Grow Over Time')).toBeInTheDocument();
+  });
 });
 
 describe('RateConfigModal, SmartHorizonPanel & BreakAdvisorModal', () => {

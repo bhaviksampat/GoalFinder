@@ -414,4 +414,63 @@ public class RecommendationEngineTests
         Assert.True(result.Recommendations[0].LumpSumAmount > 0m);
         Assert.True(result.Recommendations[1].LumpSumAmount > 0m);
     }
+
+    [Fact]
+    public void GenerateRecommendations_NoSpecificGoalWithSurplus_ProjectsMilestonesAndAvoidsRigidLockIns()
+    {
+        var goal = new GoalContext
+        {
+            GoalType = GoalType.GeneralWealth,
+            HasNoSpecificGoal = true,
+            HasEmergencyReserve = true,
+            MonthlySurplusAmount = 15000m,
+            HorizonMonths = 36,
+            RiskMode = RiskMode.Balanced,
+            TaxRegime = TaxRegime.New,
+            UserTaxSlabPercent = 30m,
+            InvestmentType = "Sip"
+        };
+
+        var result = _engine.GenerateRecommendations(goal, InstrumentCatalog.Instruments, _rates, _taxRules);
+
+        Assert.True(result.IsSurplusFirstMode);
+        Assert.Equal(15000m, result.MonthlySurplusInvested);
+        Assert.Equal(15000m, result.RequiredMonthlySip);
+        Assert.Equal(15000m, result.Recommendations.Sum(r => r.MonthlySipAmount));
+        Assert.True(result.ProjectedMaturityCorpus > 15000m * 36m);
+        Assert.False(string.IsNullOrWhiteSpace(result.AdvisoryNote));
+        Assert.All(result.Recommendations, r => Assert.True(r.Instrument.LockInMonths < 60));
+        Assert.Contains(result.SurplusProjections, p => p.Months == 12);
+        Assert.Contains(result.SurplusProjections, p => p.Months == 36);
+        Assert.Contains(result.SurplusProjections, p => p.Months == 120);
+        Assert.True(result.SurplusProjections.Last().ProjectedCorpus > result.SurplusProjections.First().ProjectedCorpus);
+    }
+
+    [Fact]
+    public void GenerateRecommendations_NoSpecificGoalWithoutEmergencyReserve_KeepsZeroLockInZeroEquity()
+    {
+        var goal = new GoalContext
+        {
+            GoalType = GoalType.GeneralWealth,
+            HasNoSpecificGoal = true,
+            HasEmergencyReserve = false,
+            MonthlySurplusAmount = 10000m,
+            HorizonMonths = 60,
+            RiskMode = RiskMode.Growth,
+            TaxRegime = TaxRegime.New,
+            UserTaxSlabPercent = 20m,
+            InvestmentType = "Sip"
+        };
+
+        var result = _engine.GenerateRecommendations(goal, InstrumentCatalog.Instruments, _rates, _taxRules);
+
+        Assert.True(result.IsSurplusFirstMode);
+        Assert.Equal(0m, result.TotalEquityPercent);
+        Assert.All(result.Recommendations, r =>
+        {
+            Assert.Equal(0, r.Instrument.LockInMonths);
+            Assert.True(r.Instrument.RiskTier <= RiskTier.Tier1_Low);
+        });
+        Assert.Contains("emergency buffer", result.AdvisoryNote!, StringComparison.OrdinalIgnoreCase);
+    }
 }

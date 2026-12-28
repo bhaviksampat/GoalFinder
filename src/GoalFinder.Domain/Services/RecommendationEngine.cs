@@ -86,7 +86,44 @@ public class RecommendationEngine
         decimal netTarget = effectiveTarget;
         decimal projectedCorpus = effectiveTarget;
 
-        if (isLumpSumOnly)
+        bool isSurplusFirst = goal.HasNoSpecificGoal;
+        decimal surplusMonthlyInput = isSurplusFirst && !isLumpSumOnly
+            ? (goal.MonthlySurplusAmount > 0 ? goal.MonthlySurplusAmount : 10000m)
+            : 0m;
+
+        if (isSurplusFirst)
+        {
+            if (isLumpSumOnly)
+            {
+                AllocateLumpSum(goal, selected, directLumpSum);
+                lumpSumFv = selected.Sum(x => x.LumpSumFutureValue);
+                totalSip = 0m;
+
+                foreach (var item in selected)
+                {
+                    item.MonthlySipAmount = 0m;
+                    item.AllocationPercent = directLumpSum > 0
+                        ? Math.Round((item.LumpSumAmount / directLumpSum) * 100m, 1)
+                        : 0m;
+                }
+            }
+            else if (isBoth)
+            {
+                if (directLumpSum > 0)
+                {
+                    AllocateLumpSum(goal, selected, directLumpSum);
+                    lumpSumFv = selected.Sum(x => x.LumpSumFutureValue);
+                }
+                totalSip = surplusMonthlyInput;
+                AllocateAndClamp(goal, selected, totalSip);
+            }
+            else
+            {
+                totalSip = surplusMonthlyInput;
+                AllocateAndClamp(goal, selected, totalSip);
+            }
+        }
+        else if (isLumpSumOnly)
         {
             // Direct Lump-Sum Only: Allocate lump sum across selected portfolio
             AllocateLumpSum(goal, selected, directLumpSum);
@@ -210,11 +247,72 @@ public class RecommendationEngine
             selected.Where(x => IsEquityOrHybrid(x.Instrument)).Sum(x => x.AllocationPercent), 1);
         decimal totalDebtPercent = Math.Max(0m, 100m - totalEquityPercent);
 
+        var surplusProjections = new List<SurplusProjectionPoint>();
+        string? advisoryNote = null;
+
+        if (isSurplusFirst)
+        {
+            decimal upfrontCapital = isLumpSumOnly || isBoth ? directLumpSum : goal.CurrentSavings;
+            decimal fvUpfront = upfrontCapital > 0
+                ? ComputeCompoundFv(upfrontCapital, finalBlendedNominal, goal.HorizonMonths)
+                : 0m;
+            decimal fvSip = totalSip > 0
+                ? _sipCalculator.CalculateFutureValue(totalSip, finalBlendedNominal, goal.HorizonMonths)
+                : 0m;
+
+            lumpSumFv = fvUpfront;
+            projectedCorpus = Math.Round(fvUpfront + fvSip, 0);
+            effectiveTarget = projectedCorpus;
+            todaysTarget = projectedCorpus;
+            netTarget = projectedCorpus;
+            inflationImpact = 0m;
+
+            var milestones = new[] { 12, 36, 60, 120, goal.HorizonMonths }
+                .Where(m => m > 0)
+                .Distinct()
+                .OrderBy(m => m);
+
+            foreach (int m in milestones)
+            {
+                decimal contributed = upfrontCapital + (totalSip * m);
+                decimal nominalTotal = ComputeCompoundFv(upfrontCapital, finalBlendedNominal, m) +
+                                       _sipCalculator.CalculateFutureValue(totalSip, finalBlendedNominal, m);
+                decimal postTaxTotal = ComputeCompoundFv(upfrontCapital, finalBlendedPostTax, m) +
+                                       _sipCalculator.CalculateFutureValue(totalSip, finalBlendedPostTax, m);
+
+                surplusProjections.Add(new SurplusProjectionPoint
+                {
+                    Months = m,
+                    Years = Math.Round(m / 12m, 1),
+                    TotalContributed = Math.Round(contributed, 0),
+                    ProjectedCorpus = Math.Round(nominalTotal, 0),
+                    ProjectedCorpusPostTax = Math.Round(postTaxTotal, 0)
+                });
+            }
+
+            if (!goal.HasEmergencyReserve)
+            {
+                advisoryNote = "Safety First: Since you haven't set aside a 6-month emergency buffer yet, your portfolio prioritizes zero-lock-in liquid options so you can withdraw anytime without market drops.";
+            }
+            else if (goal.HorizonMonths <= 36 && goal.UserTaxSlabPercent >= 20m)
+            {
+                advisoryNote = "Tax-Smart Parking: Arbitrage and flexible debt options are prioritized so your 20%–30% tax bracket doesn't erode bank FD returns while keeping T+2 exit flexibility.";
+            }
+            else
+            {
+                advisoryNote = "Flexible Wealth Mode: Rigid long-term lock-ins are avoided so you keep full freedom to shift or withdraw whenever a future goal emerges.";
+            }
+        }
+
         return new RecommendationResult
         {
             Goal = goal,
             InvestmentType = string.IsNullOrWhiteSpace(goal.InvestmentType) ? "Sip" : goal.InvestmentType,
             TargetAmount = effectiveTarget,
+            IsSurplusFirstMode = isSurplusFirst,
+            MonthlySurplusInvested = surplusMonthlyInput,
+            SurplusProjections = surplusProjections,
+            AdvisoryNote = advisoryNote,
             IsInflationAdjusted = isInflationAdjusted,
             InflationRatePercent = isInflationAdjusted ? clampedInflation : 0m,
             TodaysValueTargetAmount = todaysTarget,
@@ -234,6 +332,13 @@ public class RecommendationEngine
             RankedPool = rankedPool
         };
 
+    }
+
+    private static decimal ComputeCompoundFv(decimal principal, decimal annualRatePercent, int months)
+    {
+        if (principal <= 0m || months <= 0) return principal;
+        double r = (double)(annualRatePercent / 100m) / 12.0;
+        return Math.Round((decimal)((double)principal * Math.Pow(1.0 + r, months)), 2);
     }
 
     private static bool IsEquityOrHybrid(Instrument inst)
@@ -261,11 +366,21 @@ public class RecommendationEngine
                 inst.Category == InstrumentCategory.MutualFunds ||
                 inst.Category == InstrumentCategory.PhysicalGold) continue;
 
-            // Emergency Fund: strictly 0% equity, 0 lock-in
-            if (goal.GoalType == GoalType.EmergencyFund)
+            // Emergency Fund (or No-Goal without an emergency reserve): strictly 0% equity, 0 lock-in
+            if (goal.GoalType == GoalType.EmergencyFund || (goal.HasNoSpecificGoal && !goal.HasEmergencyReserve))
             {
                 if (inst.LockInMonths > 0) continue;
                 if (inst.RiskTier >= RiskTier.Tier2_Moderate) continue;
+                if (goal.HasNoSpecificGoal && !goal.HasEmergencyReserve && IsEquityOrHybrid(inst)) continue;
+            }
+
+            // No specific goal with emergency reserve: avoid rigid multi-year lock-in schemes unless Old Regime 80C is targeted
+            if (goal.HasNoSpecificGoal && goal.HasEmergencyReserve)
+            {
+                if (inst.LockInMonths >= 60 && !(goal.TaxRegime == TaxRegime.Old && inst.IsSection80CEligible))
+                {
+                    continue;
+                }
             }
 
             // Safe Mode: strictly 0% equity/hybrids
@@ -416,7 +531,22 @@ public class RecommendationEngine
             decimal goalFitBonus = 0m;
             string fitHighlight = "";
 
-            if (goal.GoalType == GoalType.ChildEducationMarriage && inst.Id == InstrumentId.SukanyaSamriddhi)
+            if (goal.HasNoSpecificGoal)
+            {
+                if (!goal.HasEmergencyReserve &&
+                    (inst.Id == InstrumentId.LiquidFund || inst.Id == InstrumentId.SavingsAccount || inst.Id == InstrumentId.DebtMutualFund_Short))
+                {
+                    goalFitBonus += 15m;
+                    fitHighlight = "Zero-lock-in instant access safety cushion before taking any market risk.";
+                }
+                else if (goal.HasEmergencyReserve &&
+                         (inst.Id == InstrumentId.LiquidFund || inst.Id == InstrumentId.DebtMutualFund_Short || inst.Id == InstrumentId.BalancedAdvantageFund || inst.Id == InstrumentId.IndexFund_Nifty500))
+                {
+                    goalFitBonus += 10m;
+                    fitHighlight = "Flexible wealth builder with zero lock-in so you can repurpose anytime a goal arises.";
+                }
+            }
+            else if (goal.GoalType == GoalType.ChildEducationMarriage && inst.Id == InstrumentId.SukanyaSamriddhi)
             {
                 goalFitBonus = 15m;
                 fitHighlight = "Top choice for daughter's education/marriage: 100% EEE sovereign guaranteed return.";

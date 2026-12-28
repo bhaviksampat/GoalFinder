@@ -216,6 +216,30 @@ public class ApiIntegrationTests : IClassFixture<GoalFinderApiFactory>
                 Assert.Equal(0m, p.MonthlySipAmount);
                 Assert.Equal(0m, p.AllocationPercent);
             });
+
+        // 3. Test Surplus-First No-Goal mode end-to-end over HTTP
+        var noGoalReq = new
+        {
+            goalType = "GeneralWealth",
+            hasNoSpecificGoal = true,
+            hasEmergencyReserve = true,
+            monthlySurplusAmount = 15000,
+            horizonMonths = 36,
+            riskMode = "Balanced",
+            taxRegime = "New",
+            userTaxSlabPercent = 30,
+            investmentType = "Sip"
+        };
+
+        var noGoalResponse = await _client.PostAsJsonAsync("/api/recommendations", noGoalReq);
+        noGoalResponse.EnsureSuccessStatusCode();
+
+        var noGoalResult = await noGoalResponse.Content.ReadFromJsonAsync<RecommendationResult>(JsonOptions);
+        Assert.NotNull(noGoalResult);
+        Assert.True(noGoalResult!.IsSurplusFirstMode);
+        Assert.Equal(15000m, noGoalResult.RequiredMonthlySip);
+        Assert.True(noGoalResult.SurplusProjections.Count >= 4);
+        Assert.False(string.IsNullOrWhiteSpace(noGoalResult.AdvisoryNote));
     }
 
     [Fact]
