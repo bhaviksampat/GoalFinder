@@ -1,3 +1,4 @@
+using GoalFinder.Domain.Entities;
 using GoalFinder.Domain.Enums;
 
 namespace GoalFinder.Domain.Models;
@@ -25,6 +26,7 @@ public class GoalContext
     public bool HasEmergencyReserve { get; set; } = true;
     public decimal MonthlySurplusAmount { get; set; } = 0m;
     public List<InstrumentId>? SelectedInstrumentIds { get; set; }
+    public IReadOnlyList<EffectiveRate>? CustomRates { get; set; }
 }
 
 

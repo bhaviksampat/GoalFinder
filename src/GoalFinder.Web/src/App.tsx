@@ -22,6 +22,7 @@ import { RatesFooter } from './components/RatesFooter';
 import { InvestmentTracker } from './components/InvestmentTracker';
 import { formatLakhsCrores, formatINR, monthsToYearsLabel } from './utils/formatters';
 import { generatePortfolioPdf } from './utils/pdfGenerator';
+import { mergeServerRatesWithLocal } from './utils/rateStorage';
 import { AlertTriangle, Sparkles, Download, RefreshCw, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 const initialContext: GoalContext = {
@@ -65,7 +66,7 @@ export const App: React.FC = () => {
         fetchFeatureFlags(),
       ]);
       setPresets(p);
-      setRatesData(r);
+      setRatesData(mergeServerRatesWithLocal(r));
       setIsTrackerEnabled(f.enablePortfolioTracker);
     } catch (err: any) {
       console.error('Failed to load initial data', err);

@@ -41,6 +41,7 @@ describe('api service layer', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -103,6 +104,36 @@ describe('api service layer', () => {
     const parsed = JSON.parse(init.body as string);
     expect(parsed.targetDate).toBeUndefined();
     expect(parsed.selectedInstrumentIds).toEqual(['IndexFund_Nifty500']);
+    expect(parsed.customRates).toBeUndefined();
+  });
+
+  it('getRecommendations sends browser-local customRates from localStorage when saved', async () => {
+    localStorage.setItem(
+      'goalfinder_custom_rates_v1',
+      JSON.stringify({
+        overrides: {
+          PPF: { ratePercent: 8.5, compounding: 'Annually', source: 'Local Test' },
+        },
+      })
+    );
+    globalThis.fetch = mockFetchOk({ requiredMonthlySip: 9500, recommendations: [] });
+    await getRecommendations({
+      goalType: 'GeneralWealth',
+      targetAmount: 1000000,
+      horizonMonths: 60,
+      riskMode: 'Safe',
+      taxRegime: 'New',
+      userTaxSlabPercent: 10,
+      currentSavings: 0,
+      hasDaughterUnder10: false,
+      isSeniorCitizen: false,
+      isSalaried: true,
+    });
+    const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const parsed = JSON.parse(init.body as string);
+    expect(parsed.customRates).toEqual([
+      expect.objectContaining({ instrumentId: 'PPF', ratePercent: 8.5, origin: 'Manual' }),
+    ]);
   });
 
   it('fetchHorizonScenarios posts to /api/recommendations/scenarios', async () => {

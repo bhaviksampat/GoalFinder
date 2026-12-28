@@ -405,4 +405,54 @@ public class ApiIntegrationTests : IClassFixture<GoalFinderApiFactory>
         var missingRes = await _client.GetAsync($"/api/investments/{created.Id}");
         Assert.Equal(HttpStatusCode.NotFound, missingRes.StatusCode);
     }
+
+    [Fact]
+    public async Task RecommendationsAndScenarios_ApplyRequestScopedCustomRatesWithoutMutatingServerState()
+    {
+        var recReq = new
+        {
+            goalType = "GeneralWealth",
+            targetAmount = 1500000,
+            horizonMonths = 180,
+            riskMode = "Safe",
+            taxRegime = "New",
+            userTaxSlabPercent = 20,
+            investmentType = "Sip",
+            selectedInstrumentIds = new[] { "PPF" },
+            customRates = new[]
+            {
+                new
+                {
+                    instrumentId = "PPF",
+                    ratePercent = 11.5m,
+                    compounding = "Annually",
+                    source = "Browser Custom Rate"
+                }
+            }
+        };
+
+        var recResponse = await _client.PostAsJsonAsync("/api/recommendations", recReq);
+        recResponse.EnsureSuccessStatusCode();
+        var recResult = await recResponse.Content.ReadFromJsonAsync<RecommendationResult>(JsonOptions);
+        Assert.NotNull(recResult);
+        var ppfRec = Assert.Single(recResult!.Recommendations);
+        Assert.Equal(InstrumentId.PPF, ppfRec.Instrument.Id);
+        Assert.Equal(11.5m, ppfRec.NominalRate);
+
+        var scenarioResponse = await _client.PostAsJsonAsync("/api/recommendations/scenarios", new
+        {
+            goalType = "GeneralWealth",
+            targetAmount = 1500000,
+            taxRegime = "New",
+            userTaxSlabPercent = 20,
+            customRates = recReq.customRates
+        });
+        scenarioResponse.EnsureSuccessStatusCode();
+
+        // Confirm shared server rate repository remains untouched for all other users
+        var serverRates = await _client.GetFromJsonAsync<JsonElement>("/api/rates");
+        var serverPpf = serverRates.GetProperty("rates").EnumerateArray()
+            .First(x => x.GetProperty("instrumentId").GetString() == "PPF");
+        Assert.NotEqual(11.5m, serverPpf.GetProperty("ratePercent").GetDecimal());
+    }
 }

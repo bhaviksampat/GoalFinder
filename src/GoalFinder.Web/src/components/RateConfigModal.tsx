@@ -1,6 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import type { RateItemDto, RateOrigin } from '../types';
-import { saveRatesConfiguration, resetRatesConfiguration, syncLiveRates } from '../services/api';
+import { syncLiveRates } from '../services/api';
+import {
+  clearLocalRateOverrides,
+  loadLocalRateOverrides,
+  mergeServerRatesWithLocal,
+  saveLocalRateOverrides,
+  type LocalRateOverrideEntry,
+} from '../utils/rateStorage';
 import {
   X,
   SlidersHorizontal,
@@ -107,10 +114,13 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
     return itemCategory === tabId;
   };
 
+  const isRowEdited = (it: EditableRateItem): boolean =>
+    it.ratePercent !== it.initialRatePercent ||
+    it.compounding !== it.initialCompounding ||
+    it.source !== it.initialSource;
+
   const getEffectiveOrigin = (it: EditableRateItem): RateOrigin => {
-    return it.ratePercent !== it.initialRatePercent || it.source !== it.initialSource
-      ? 'Manual'
-      : it.origin || 'Default';
+    return isRowEdited(it) ? 'Manual' : it.origin || 'Default';
   };
 
   const originCounts = useMemo(() => {
@@ -206,33 +216,45 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
   const handleSaveAll = async () => {
     try {
       setIsSaving(true);
-      await saveRatesConfiguration({
-        quarterTag: quarterTag.trim() || initialQuarterTag,
-        freshnessInfo: freshnessInfo.trim() || initialFreshnessInfo,
-        rates: items.map((it) => {
-          const isEdited =
-            it.ratePercent !== it.initialRatePercent || it.source !== it.initialSource;
-          return {
-            instrumentId: it.instrumentId,
+      const overrides: Record<string, LocalRateOverrideEntry> = {};
+      for (const it of items) {
+        if (isRowEdited(it) || it.origin === 'Manual') {
+          overrides[it.instrumentId] = {
             ratePercent: it.ratePercent,
             compounding: it.compounding,
             source: it.source,
-            origin: isEdited ? 'Manual' : it.origin,
-            lastSyncedAt: isEdited ? null : it.lastSyncedAt,
-            originNote: isEdited ? 'Manually edited in Rate Configurator' : it.originNote,
+            originNote: 'Saved privately in your browser (localStorage)',
           };
-        }),
+        }
+      }
+
+      const trimmedQuarter = quarterTag.trim();
+      const trimmedFreshness = freshnessInfo.trim();
+      const existingLocal = loadLocalRateOverrides();
+
+      saveLocalRateOverrides({
+        quarterTag:
+          trimmedQuarter !== initialQuarterTag.trim()
+            ? trimmedQuarter
+            : existingLocal?.quarterTag,
+        freshnessInfo:
+          trimmedFreshness !== initialFreshnessInfo.trim()
+            ? trimmedFreshness
+            : existingLocal?.freshnessInfo,
+        overrides,
       });
 
-      // Update snapshots
+      // Update snapshots & mark edited rows as Manual in modal UI
       setItems((prev) =>
         prev.map((it) => {
-          const isEdited =
-            it.ratePercent !== it.initialRatePercent || it.source !== it.initialSource;
+          const edited = isRowEdited(it);
           return {
             ...it,
-            origin: isEdited ? 'Manual' : it.origin,
-            originNote: isEdited ? 'Manually edited in Rate Configurator' : it.originNote,
+            origin: edited ? 'Manual' : it.origin,
+            lastSyncedAt: edited ? null : it.lastSyncedAt,
+            originNote: edited
+              ? 'Saved privately in your browser (localStorage)'
+              : it.originNote,
             initialRatePercent: it.ratePercent,
             initialCompounding: it.compounding,
             initialSource: it.source,
@@ -240,10 +262,13 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
         })
       );
 
-      showNotification('success', 'Rate configuration saved & persisted to rates-config.json successfully!');
+      showNotification(
+        'success',
+        'Saved privately in your browser! Only your plan uses these custom rates — other visitors are unaffected.'
+      );
       onRatesUpdated();
     } catch (err: any) {
-      showNotification('error', `Failed to save configuration: ${err.message}`);
+      showNotification('error', `Failed to save browser overrides: ${err.message}`);
     } finally {
       setIsSaving(false);
     }
@@ -253,11 +278,16 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
     try {
       setIsSyncingLive(true);
       const synced = await syncLiveRates();
+      const mergedWithLocal = mergeServerRatesWithLocal({
+        quarterTag: synced.quarterTag,
+        freshnessInfo: synced.freshnessInfo,
+        rates: synced.rates,
+      });
 
-      setQuarterTag(synced.quarterTag);
-      setFreshnessInfo(synced.freshnessInfo);
+      setQuarterTag(mergedWithLocal.quarterTag);
+      setFreshnessInfo(mergedWithLocal.freshnessInfo);
       setItems(
-        synced.rates.map((r) => ({
+        mergedWithLocal.rates.map((r) => ({
           ...r,
           origin: r.origin || 'Default',
           initialRatePercent: r.ratePercent,
@@ -288,7 +318,7 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
   const handleResetToDefaults = async () => {
     if (
       !window.confirm(
-        'Are you sure you want to reset all rates and sources back to official government circular defaults? Any custom modifications will be replaced.'
+        'Clear your private browser rate edits and restore official government & live benchmarks?'
       )
     ) {
       return;
@@ -296,12 +326,15 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
 
     try {
       setIsResetting(true);
-      await resetRatesConfiguration();
-      showNotification('success', 'Reset complete! Restored official Q3-2026 circular benchmarks.');
+      clearLocalRateOverrides();
+      showNotification(
+        'success',
+        'Cleared your browser overrides and restored official/live benchmarks!'
+      );
       onRatesUpdated();
       onClose();
     } catch (err: any) {
-      showNotification('error', `Failed to reset defaults: ${err.message}`);
+      showNotification('error', `Failed to clear browser overrides: ${err.message}`);
     } finally {
       setIsResetting(false);
     }
@@ -755,7 +788,7 @@ export const RateConfigModal: React.FC<RateConfigModalProps> = ({
           <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
             <Info className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
             <span>
-              All modifications persist to <code className="text-teal-700 dark:text-teal-300 font-mono">rates-config.json</code> on the server and update your active portfolio instantly.
+              Your custom rate edits stay privately in your browser (<code className="text-teal-700 dark:text-teal-300 font-mono">localStorage</code>) — nothing is saved on our server and other visitors are never affected.
             </span>
           </div>
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">

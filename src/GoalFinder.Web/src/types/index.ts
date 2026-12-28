@@ -113,6 +113,7 @@ export interface GoalContext {
   monthlySurplusAmount?: number;
   inferredScenario?: 'conservative' | 'recommended' | 'relaxed';
   selectedInstrumentIds?: string[];
+  customRates?: RateItemUpdate[];
 }
 
 export interface SurplusProjectionPoint {
@@ -230,6 +231,7 @@ export interface ScenarioRequest {
   childCurrentAge?: number;
   isSeniorCitizen?: boolean;
   isSalaried?: boolean;
+  customRates?: RateItemUpdate[];
 }
 
 export interface ScenarioResult {

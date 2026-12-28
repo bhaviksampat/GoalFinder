@@ -1,5 +1,6 @@
 using GoalFinder.Application.DTOs;
 using GoalFinder.Application.Interfaces;
+using GoalFinder.Domain.Entities;
 using GoalFinder.Domain.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -43,12 +44,31 @@ public class RecommendationsController : ControllerBase
             HasNoSpecificGoal = request.HasNoSpecificGoal,
             HasEmergencyReserve = request.HasEmergencyReserve,
             MonthlySurplusAmount = request.MonthlySurplusAmount,
-            SelectedInstrumentIds = request.SelectedInstrumentIds
+            SelectedInstrumentIds = request.SelectedInstrumentIds,
+            CustomRates = MapCustomRates(request.CustomRates)
         };
 
 
         var result = await _recommendationService.GetRecommendationsAsync(context, ct);
         return Ok(result);
+    }
+
+    private static IReadOnlyList<EffectiveRate>? MapCustomRates(List<RateItemUpdateDto>? updates)
+    {
+        if (updates is null || updates.Count == 0)
+        {
+            return null;
+        }
+
+        return updates.Select(u => new EffectiveRate
+        {
+            InstrumentId = u.InstrumentId,
+            RatePercent = Math.Clamp(u.RatePercent, 0m, 50m),
+            Compounding = u.Compounding,
+            Source = u.Source,
+            Origin = u.Origin ?? RateOrigin.Manual,
+            OriginNote = u.OriginNote ?? "Custom rate override (browser-local)"
+        }).ToList();
     }
 
     [HttpPost("scenarios")]

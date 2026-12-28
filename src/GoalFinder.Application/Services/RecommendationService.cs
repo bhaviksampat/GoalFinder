@@ -32,7 +32,8 @@ public class RecommendationService : IRecommendationService
         }
 
         var instruments = await _rateRepository.GetAllInstrumentsAsync(ct);
-        var rates = await _rateRepository.GetActiveRatesAsync(ct);
+        var serverRates = await _rateRepository.GetActiveRatesAsync(ct);
+        var rates = MergeRatesWithOverrides(serverRates, context.CustomRates);
         var taxRules = await _rateRepository.GetActiveTaxRulesAsync(ct);
 
         var result = _recommendationEngine.GenerateRecommendations(context, instruments, rates, taxRules);
@@ -88,7 +89,17 @@ public class RecommendationService : IRecommendationService
         }
 
         var instruments = await _rateRepository.GetAllInstrumentsAsync(ct);
-        var rates = await _rateRepository.GetActiveRatesAsync(ct);
+        var serverRates = await _rateRepository.GetActiveRatesAsync(ct);
+        var customRates = request.CustomRates?.Select(u => new EffectiveRate
+        {
+            InstrumentId = u.InstrumentId,
+            RatePercent = Math.Clamp(u.RatePercent, 0m, 50m),
+            Compounding = u.Compounding,
+            Source = u.Source,
+            Origin = u.Origin ?? RateOrigin.Manual,
+            OriginNote = u.OriginNote ?? "Custom rate override (browser-local)"
+        }).ToList();
+        var rates = MergeRatesWithOverrides(serverRates, customRates);
         var taxRules = await _rateRepository.GetActiveTaxRulesAsync(ct);
 
         var scenarioConfigs = new[]
@@ -188,6 +199,50 @@ public class RecommendationService : IRecommendationService
 
         // 60+ months
         return isConservativeScenario ? RiskMode.Balanced : RiskMode.Growth;
+    }
+
+    /// <summary>
+    /// Creates a request-scoped copy of server benchmark rates with per-user browser overrides applied,
+    /// leaving the shared repository state untouched.
+    /// </summary>
+    private static IReadOnlyDictionary<InstrumentId, EffectiveRate> MergeRatesWithOverrides(
+        IReadOnlyDictionary<InstrumentId, EffectiveRate> serverRates,
+        IReadOnlyList<EffectiveRate>? customRates)
+    {
+        if (customRates is null || customRates.Count == 0)
+        {
+            return serverRates;
+        }
+
+        var merged = new Dictionary<InstrumentId, EffectiveRate>(serverRates.Count);
+        foreach (var kvp in serverRates)
+        {
+            merged[kvp.Key] = kvp.Value;
+        }
+
+        foreach (var custom in customRates)
+        {
+            merged.TryGetValue(custom.InstrumentId, out var existing);
+            merged[custom.InstrumentId] = new EffectiveRate
+            {
+                InstrumentId = custom.InstrumentId,
+                RatePercent = Math.Clamp(custom.RatePercent, 0m, 50m),
+                EffectiveFrom = existing?.EffectiveFrom ?? custom.EffectiveFrom,
+                EffectiveTo = existing?.EffectiveTo ?? custom.EffectiveTo,
+                Compounding = custom.Compounding,
+                Source = !string.IsNullOrWhiteSpace(custom.Source)
+                    ? custom.Source
+                    : (existing?.Source ?? "Custom User Rate"),
+                QuarterTag = existing?.QuarterTag ?? custom.QuarterTag,
+                Origin = RateOrigin.Manual,
+                LastSyncedAt = null,
+                OriginNote = !string.IsNullOrWhiteSpace(custom.OriginNote)
+                    ? custom.OriginNote
+                    : "Custom rate override (browser-local)"
+            };
+        }
+
+        return merged;
     }
 }
 

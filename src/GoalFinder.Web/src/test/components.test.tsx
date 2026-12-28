@@ -69,6 +69,10 @@ describe('Header, Footer & ScoreBreakdownModal', () => {
 
     expect(screen.getByText(/Stop guessing between Bank FDs, PPF/i)).toBeInTheDocument();
     expect(screen.getByText('Safe-First Split')).toBeInTheDocument();
+    expect(
+      screen.getByText(/100% Private — Your Financial Details Never Leave Your Browser/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Zero personal info collected:/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /I Have a Specific Goal/i }));
     expect(onStartWithGoal).toHaveBeenCalledTimes(1);
@@ -266,16 +270,18 @@ describe('RateConfigModal, SmartHorizonPanel & BreakAdvisorModal', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
   });
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
   });
 
-  it('RateConfigModal shows live category badges, syncs live rates, tracks edits, and resets', async () => {
+  it('RateConfigModal shows live category badges, syncs live rates, saves edits locally in browser without mutating server, and resets cleanly', async () => {
     const user = userEvent.setup();
     const onRatesUpdated = vi.fn();
-    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fetchSpy = vi.fn().mockImplementation(async (url: string) => {
       if (url === '/api/rates/sync-live') {
         return {
           ok: true,
@@ -290,11 +296,9 @@ describe('RateConfigModal, SmartHorizonPanel & BreakAdvisorModal', () => {
           }),
         };
       }
-      if (url === '/api/rates/save' || url === '/api/rates/reset') {
-        return { ok: true, json: async () => ({ success: true }) };
-      }
       return { ok: false, statusText: 'Not found', text: async () => '' };
     });
+    globalThis.fetch = fetchSpy;
 
     render(
       <RateConfigModal
@@ -309,9 +313,27 @@ describe('RateConfigModal, SmartHorizonPanel & BreakAdvisorModal', () => {
     expect(screen.getByText('Rate Engine & Central Config')).toBeInTheDocument();
     expect(screen.getByText('Public Provident Fund (PPF)')).toBeInTheDocument();
     expect(screen.getByText('Nifty 500 Index Fund')).toBeInTheDocument();
+    expect(screen.getByText(/Your custom rate edits stay privately in your browser/i)).toBeInTheDocument();
 
+    // Edit rate input for first row (PPF) and Save locally
+    const numberInputs = screen.getAllByRole('spinbutton');
+    await user.clear(numberInputs[0]);
+    await user.type(numberInputs[0], '8.25');
+    await user.click(screen.getByRole('button', { name: /Save Configuration/i }));
+
+    expect(localStorage.getItem('goalfinder_custom_rates_v1')).toContain('8.25');
+    expect(fetchSpy).not.toHaveBeenCalledWith('/api/rates/save', expect.anything());
+    expect(onRatesUpdated).toHaveBeenCalled();
+
+    // Sync live should hit /api/rates/sync-live
     await user.click(screen.getByRole('button', { name: /Sync Live \(5Y CAGR\)/i }));
-    await waitFor(() => expect(onRatesUpdated).toHaveBeenCalled());
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/api/rates/sync-live', expect.anything()));
+
+    // Reset clears localStorage without calling /api/rates/reset
+    await user.click(screen.getByRole('button', { name: /Reset Defaults/i }));
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(localStorage.getItem('goalfinder_custom_rates_v1')).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalledWith('/api/rates/reset', expect.anything());
   });
 
   it('SmartHorizonPanel loads 3 scenarios and calls onSelectScenario', async () => {

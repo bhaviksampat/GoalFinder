@@ -31,6 +31,7 @@ public class RecommendationRequestDto
     public bool HasEmergencyReserve { get; set; } = true;
     public decimal MonthlySurplusAmount { get; set; } = 0m;
     public List<InstrumentId>? SelectedInstrumentIds { get; set; }
+    public List<RateItemUpdateDto>? CustomRates { get; set; }
 }
 
 
@@ -118,6 +119,7 @@ public class ScenarioRequestDto
     public bool HasEmergencyReserve { get; set; } = true;
     public decimal MonthlySurplusAmount { get; set; } = 0m;
     public List<InstrumentId>? SelectedInstrumentIds { get; set; }
+    public List<RateItemUpdateDto>? CustomRates { get; set; }
 }
 
 public class ScenarioResultDto

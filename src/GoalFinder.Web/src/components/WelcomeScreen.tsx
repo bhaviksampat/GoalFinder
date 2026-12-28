@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Scale, FileDown, ArrowRight, Sparkles, Coins, Target } from 'lucide-react';
+import { ShieldCheck, Scale, FileDown, ArrowRight, Sparkles, Coins, Target, Lock } from 'lucide-react';
 
 interface WelcomeScreenProps {
   onStartWithGoal: () => void;
@@ -19,7 +19,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       >
         <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
           <Sparkles className="w-3.5 h-3.5" />
-          100% Free · Zero Login Required
+          100% Free · Zero Login · Browser-Private
         </span>
 
         <h2
@@ -115,6 +115,30 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Privacy & Zero-Data Guarantee Banner */}
+      <section
+        aria-labelledby="privacy-guarantee-title"
+        className="bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5"
+      >
+        <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+          <Lock className="w-5 h-5" />
+        </div>
+        <div className="space-y-1.5">
+          <h3
+            id="privacy-guarantee-title"
+            className="text-sm sm:text-base font-extrabold text-emerald-950 dark:text-emerald-200 m-0"
+          >
+            100% Private — Your Financial Details Never Leave Your Browser
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed m-0">
+            <strong>Nothing stored on any server:</strong> Your goal amounts, timelines, tax details, and custom rate edits stay strictly in your own browser (<code className="font-mono text-emerald-800 dark:text-emerald-300">localStorage</code>) and never affect other visitors.
+          </p>
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed m-0">
+            <strong>Zero personal info collected:</strong> We never ask for your name, email, phone number, PAN, Aadhaar, or bank logins — come back and run as many plans as you like safely.
+          </p>
+        </div>
+      </section>
     </div>
   );
 };

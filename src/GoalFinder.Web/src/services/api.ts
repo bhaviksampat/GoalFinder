@@ -1,4 +1,5 @@
 import type { GoalContext, GoalPreset, RatesResponse, RecommendationResult } from '../types';
+import { getLocalCustomRateUpdates } from '../utils/rateStorage';
 
 const API_BASE = '/api';
 
@@ -70,9 +71,11 @@ export async function fetchLiveGoldPrices(): Promise<import('../types').LiveGold
 }
 
 export async function getRecommendations(context: GoalContext): Promise<RecommendationResult> {
+  const customRates = context.customRates ?? getLocalCustomRateUpdates();
   const payload = {
     ...context,
     targetDate: context.targetDate && context.targetDate.trim() ? context.targetDate.trim() : undefined,
+    ...(customRates.length > 0 ? { customRates } : {}),
   };
   const res = await fetch(`${API_BASE}/recommendations`, {
     method: 'POST',
@@ -89,10 +92,15 @@ export async function getRecommendations(context: GoalContext): Promise<Recommen
 export async function fetchHorizonScenarios(
   request: import('../types').ScenarioRequest
 ): Promise<import('../types').ScenarioComparisonResponse> {
+  const customRates = request.customRates ?? getLocalCustomRateUpdates();
+  const payload = {
+    ...request,
+    ...(customRates.length > 0 ? { customRates } : {}),
+  };
   const res = await fetch(`${API_BASE}/recommendations/scenarios`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
     const text = await res.text();
