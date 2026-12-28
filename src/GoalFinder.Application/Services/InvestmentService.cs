@@ -230,7 +230,27 @@ public class InvestmentService : IInvestmentService
         BreakAdvisorRequestDto request,
         CancellationToken ct = default)
     {
-        var all = await _investmentRepository.GetAllAsync(ct);
+        IReadOnlyList<UserInvestment> all = request.Holdings != null
+            ? request.Holdings.Select(h => new UserInvestment
+            {
+                Id = Guid.NewGuid(),
+                UserName = h.UserName.Trim(),
+                InstrumentType = h.InstrumentType,
+                Platform = h.Platform.Trim(),
+                InvestedAmount = h.InvestedAmount,
+                MonthlySipAmount = h.MonthlySipAmount,
+                QuantityInGrams = h.QuantityInGrams,
+                CurrentPricePerGram = h.CurrentPricePerGram,
+                StartDate = h.StartDate,
+                MaturityDate = h.MaturityDate,
+                GoalTag = h.GoalTag,
+                Notes = h.Notes.Trim(),
+                Status = h.Status,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            }).ToList()
+            : await _investmentRepository.GetAllAsync(ct);
+
         var instruments = (await _rateRepository.GetAllInstrumentsAsync(ct)).ToDictionary(i => i.Id);
         var rates = await _rateRepository.GetActiveRatesAsync(ct);
         var taxRules = await _rateRepository.GetActiveTaxRulesAsync(ct);

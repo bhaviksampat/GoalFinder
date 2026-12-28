@@ -376,6 +376,7 @@ export interface FeatureFlags {
 export interface BreakAdvisorRequest {
   amountNeeded: number;
   userName?: string;
+  holdings?: CreateInvestmentRequest[];
 }
 
 export type BreakAdvisorTier =

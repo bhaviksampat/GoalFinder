@@ -137,10 +137,15 @@ describe('App full frontend integration flows', () => {
     await user.click(screen.getByTitle('Close modal'));
     expect(screen.queryByText('Rate Engine & Central Config')).not.toBeInTheDocument();
 
-    // 5. Switch to Portfolio Ledger tab & verify holdings + Break Advisor modal
+    // 5. Switch to Portfolio Ledger tab & verify browser-local ledger + sample load + Break Advisor
     await user.click(screen.getByRole('button', { name: /Portfolio Ledger/i }));
     await waitFor(() => {
       expect(screen.getByText('Existing Investment & Purpose Ledger')).toBeInTheDocument();
+      expect(screen.getByText(/Private Browser Ledger \(localStorage\)/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Load Sample Demo/i }));
+    await waitFor(() => {
       expect(screen.getByText('HDFC Bank')).toBeInTheDocument();
     });
 

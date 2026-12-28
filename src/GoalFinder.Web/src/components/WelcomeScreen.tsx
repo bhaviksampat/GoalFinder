@@ -4,11 +4,13 @@ import { ShieldCheck, Scale, FileDown, ArrowRight, Sparkles, Coins, Target, Lock
 interface WelcomeScreenProps {
   onStartWithGoal: () => void;
   onStartWithSurplus: () => void;
+  onStartSenior?: () => void;
 }
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onStartWithGoal,
   onStartWithSurplus,
+  onStartSenior,
 }) => {
   return (
     <div className="space-y-6 animate-fadeIn">
@@ -114,6 +116,23 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <ArrowRight className="w-6 h-6 text-teal-700 dark:text-teal-400 shrink-0" />
           </button>
         </div>
+
+        {onStartSenior && (
+          <button
+            type="button"
+            onClick={onStartSenior}
+            className="w-full p-3.5 sm:p-4 rounded-2xl bg-teal-50/80 hover:bg-teal-100/80 dark:bg-teal-950/30 dark:hover:bg-teal-950/60 border border-teal-300 dark:border-teal-800 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors cursor-pointer"
+          >
+            <div className="text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+              <strong className="text-teal-900 dark:text-teal-300">Age 60+ Senior Citizen?</strong>{' '}
+              Jump straight to guaranteed safe income options (SCSS 8.2% + RBI Bonds 8.05% + Post Office MIS).
+            </div>
+            <span className="text-xs sm:text-sm font-extrabold text-teal-800 dark:text-teal-300 shrink-0 flex items-center gap-1">
+              <span>Start Senior Safe Plan</span>
+              <ArrowRight className="w-4 h-4" />
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Privacy & Zero-Data Guarantee Banner */}
@@ -129,13 +148,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             id="privacy-guarantee-title"
             className="text-sm sm:text-base font-extrabold text-emerald-950 dark:text-emerald-200 m-0"
           >
-            100% Private — Your Financial Details Never Leave Your Browser
+            100% Private — Everything Stays in Your Browser (Zero Server Storage)
           </h3>
           <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed m-0">
-            <strong>Nothing stored on any server:</strong> Your goal amounts, timelines, tax details, and custom rate edits stay strictly in your own browser (<code className="font-mono text-emerald-800 dark:text-emerald-300">localStorage</code>) and never affect other visitors.
+            <strong>Nothing stored on our servers:</strong> Your goal numbers, custom interest rates, and Portfolio Ledger FDs/Mutual Funds stay strictly inside your browser (<code className="font-mono text-emerald-800 dark:text-emerald-300">localStorage</code>) and never affect other visitors.
           </p>
           <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed m-0">
-            <strong>Zero personal info collected:</strong> We never ask for your name, email, phone number, PAN, Aadhaar, or bank logins — come back and run as many plans as you like safely.
+            <strong>Zero personal details asked:</strong> No account, email, phone number, PAN, Aadhaar, or bank logins — come back and run as many plans as you like safely.
           </p>
         </div>
       </section>

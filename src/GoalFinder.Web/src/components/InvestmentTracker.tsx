@@ -1,6 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { CreateInvestmentRequest, InvestmentDashboard, RateItemDto, UpdateInvestmentRequest, UserInvestment } from '../types';
-import { createInvestment, deleteInvestment, fetchInvestmentDashboard, fetchInvestments, fetchRates, updateInvestment } from '../services/api';
+import { fetchRates } from '../services/api';
+import {
+  createLocalInvestment,
+  deleteLocalInvestment,
+  exportInvestmentsJson,
+  importInvestmentsJson,
+  loadSampleDemoInvestments,
+  queryLocalInvestmentsAndDashboard,
+  updateLocalInvestment,
+} from '../utils/investmentStorage';
+import { mergeServerRatesWithLocal } from '../utils/rateStorage';
 
 import { InvestmentCharts } from './InvestmentCharts';
 import { InvestmentFormModal } from './InvestmentFormModal';
@@ -16,6 +26,9 @@ import {
   TrendingUp,
   Scissors,
   BarChart2,
+  Lock,
+  Download,
+  Upload,
 } from 'lucide-react';
 
 interface InvestmentTrackerProps {
@@ -41,43 +54,41 @@ export const InvestmentTracker: React.FC<InvestmentTrackerProps> = ({ rates = []
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingInvestment, setEditingInvestment] = useState<UserInvestment | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadData = async () => {
     try {
       setIsLoading(true);
       setError(null);
 
-      const promises: [Promise<UserInvestment[]>, Promise<InvestmentDashboard>, Promise<any>?] = [
-        fetchInvestments({
-          user: userFilter,
-          goal: goalFilter,
-          status: statusFilter,
-        }),
-        fetchInvestmentDashboard(),
-      ];
-
-      if (liveRates.length === 0) {
-        promises.push(fetchRates());
+      let activeRates = liveRates;
+      if (activeRates.length === 0) {
+        try {
+          const ratesRes = await fetchRates();
+          activeRates = mergeServerRatesWithLocal(ratesRes).rates;
+          setLiveRates(activeRates);
+        } catch {
+          // Offline or API unavailable: fallback metadata inside investmentStorage handles rates cleanly
+        }
       }
 
-      const [invList, dashData, ratesRes] = await Promise.all(promises);
-
+      const { investments: invList, dashboard: dashData } = queryLocalInvestmentsAndDashboard(activeRates, {
+        user: userFilter,
+        goal: goalFilter,
+        status: statusFilter,
+      });
       setInvestments(invList);
       setDashboard(dashData);
-      if (ratesRes?.rates) {
-        setLiveRates(ratesRes.rates);
-      }
     } catch (err: any) {
-      setError(err.message || 'Failed to load investment ledger.');
+      setError(err.message || 'Failed to load browser investment ledger.');
     } finally {
       setIsLoading(false);
     }
   };
 
-
   useEffect(() => {
     loadData();
-  }, [userFilter, goalFilter, statusFilter]);
+  }, [userFilter, goalFilter, statusFilter, rates]);
 
   const existingUsers = Array.from(new Set(dashboard?.byUser.map((u) => u.userName) || [])).filter(Boolean);
 
@@ -86,20 +97,45 @@ export const InvestmentTracker: React.FC<InvestmentTrackerProps> = ({ rates = []
     id?: string
   ) => {
     if (id) {
-      await updateInvestment(id, data as UpdateInvestmentRequest);
+      updateLocalInvestment(id, data as UpdateInvestmentRequest);
     } else {
-      await createInvestment(data as CreateInvestmentRequest);
+      createLocalInvestment(data as CreateInvestmentRequest);
     }
     await loadData();
   };
 
   const handleDelete = async (id: string) => {
     try {
-      await deleteInvestment(id);
+      deleteLocalInvestment(id);
       setDeleteConfirmId(null);
       await loadData();
     } catch (err: any) {
       setError(err.message || 'Failed to delete investment.');
+    }
+  };
+
+  const handleExportJson = () => {
+    const json = exportInvestmentsJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `goalfinder-ledger-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      importInvestmentsJson(text);
+      await loadData();
+    } catch (err: any) {
+      setError(err.message || 'Failed to import backup JSON.');
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -121,6 +157,41 @@ export const InvestmentTracker: React.FC<InvestmentTrackerProps> = ({ rates = []
 
   return (
     <div className="space-y-6 animate-fadeIn">
+      {/* Browser-Only Privacy & Backup Strip */}
+      <div className="bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5 text-xs sm:text-sm text-emerald-950 dark:text-emerald-100">
+          <Lock className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+          <span>
+            <strong>Private Browser Ledger (localStorage):</strong> Your FDs, SSY &amp; Mutual Funds stay strictly on this device — never saved on any server. Back up anytime as JSON.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportFile}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 text-xs font-bold hover:bg-emerald-50 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export JSON</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => importInputRef.current?.click()}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 text-xs font-bold hover:bg-emerald-50 cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Import Backup</span>
+          </button>
+        </div>
+      </div>
+
       {/* 1. Header Bar with Summary and "+ Add Investment" Button */}
       <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -363,15 +434,29 @@ export const InvestmentTracker: React.FC<InvestmentTrackerProps> = ({ rates = []
                 ? 'Try adjusting your filters or search keywords.'
                 : 'Start tracking your existing investments so you never forget why they were made or when to break them.'}
             </p>
-            <button
-              onClick={() => {
-                setEditingInvestment(null);
-                setIsModalOpen(true);
-              }}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
-            >
-              + Add First Investment
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                onClick={() => {
+                  setEditingInvestment(null);
+                  setIsModalOpen(true);
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
+              >
+                + Add First Investment
+              </button>
+              {!(searchQuery || userFilter !== 'All' || goalFilter !== 'All') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadSampleDemoInvestments();
+                    loadData();
+                  }}
+                  className="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-teal-50 border border-teal-300 dark:border-teal-700 text-teal-800 dark:text-teal-200 text-xs font-semibold cursor-pointer"
+                >
+                  Load Sample Demo
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="overflow-x-auto">

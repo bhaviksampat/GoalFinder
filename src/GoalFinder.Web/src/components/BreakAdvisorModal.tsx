@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { BreakAdvisorResponse, BreakAdvisorTier } from '../types';
 import { fetchBreakAdvisorPlan } from '../services/api';
+import { getBreakAdvisorHoldingsPayload } from '../utils/investmentStorage';
 import { formatINR, formatLakhsCrores } from '../utils/formatters';
 import {
   X,
@@ -76,6 +77,7 @@ export const BreakAdvisorModal: React.FC<BreakAdvisorModalProps> = ({
         const res = await fetchBreakAdvisorPlan({
           amountNeeded,
           userName: selectedUser === 'All' ? undefined : selectedUser,
+          holdings: getBreakAdvisorHoldingsPayload(),
         });
         if (!cancelled) {
           setData(res);
@@ -113,7 +115,7 @@ export const BreakAdvisorModal: React.FC<BreakAdvisorModalProps> = ({
                 Which Investment Should I Break First?
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 m-0">
-                Ranks active holdings by liquidity, lock-in constraints, tax/penalty drag &amp; your &ldquo;Do Not Break&rdquo; rules.
+                Ranks active holdings by liquidity, lock-in constraints &amp; tax drag — analyzed in memory only without server storage.
               </p>
             </div>
           </div>

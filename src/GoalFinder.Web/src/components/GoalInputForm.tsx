@@ -45,6 +45,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
     return 'duration';
   });
   const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
+  const [inflationOptedOut, setInflationOptedOut] = useState<boolean>(false);
   const [customEquityMode, setCustomEquityMode] = useState<boolean>(
     context.desiredEquityPercent !== undefined
   );
@@ -112,12 +113,16 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
     }
 
     const nextTargetDate = horizonMode === 'date' ? calculateDateFromMonths(defaultMonths) : undefined;
+    const defaultInfRate = newType === 'ChildEducationMarriage' ? 9 : 6;
+    const shouldAdjustInflation = !isEmerg && defaultMonths >= 36 && !inflationOptedOut;
 
     onChange({
       ...context,
       goalType: newType,
       hasNoSpecificGoal: false,
       horizonMonths: defaultMonths,
+      adjustForInflation: shouldAdjustInflation,
+      inflationRatePercent: shouldAdjustInflation ? defaultInfRate : context.inflationRatePercent,
       riskMode: nextMode,
       hasDaughterUnder10: newType === 'ChildEducationMarriage' ? context.hasDaughterUnder10 : false,
       desiredEquityPercent: isEmerg ? 0 : context.desiredEquityPercent,
@@ -824,6 +829,63 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                     Reset ₹25L
                   </button>
                 </div>
+
+                {context.horizonMonths >= 36 && context.targetAmount > 0 && (
+                  <div className="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    {context.adjustForInflation ? (
+                      <>
+                        <span className="text-emerald-950 dark:text-emerald-100">
+                          ✓ <strong>Adjusted for rising costs (+{context.inflationRatePercent ?? 6}%/yr):</strong>{' '}
+                          {formatLakhsCrores(context.targetAmount)} today ≈{' '}
+                          <strong>
+                            {formatLakhsCrores(
+                              Math.round(
+                                context.targetAmount *
+                                  Math.pow(
+                                    1 + (context.inflationRatePercent ?? 6) / 100,
+                                    context.horizonMonths / 12
+                                  )
+                              )
+                            )}
+                          </strong>{' '}
+                          in {monthsToYearsLabel(context.horizonMonths)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInflationOptedOut(true);
+                            onChange({ ...context, adjustForInflation: false });
+                          }}
+                          className="text-xs font-bold text-emerald-700 dark:text-emerald-300 underline cursor-pointer"
+                        >
+                          Turn off
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-slate-700 dark:text-slate-300">
+                          Using today&apos;s value without inflation adjustment.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInflationOptedOut(false);
+                            onChange({
+                              ...context,
+                              adjustForInflation: true,
+                              inflationRatePercent:
+                                context.inflationRatePercent ??
+                                (context.goalType === 'ChildEducationMarriage' ? 9 : 6),
+                            });
+                          }}
+                          className="text-xs font-bold text-teal-700 dark:text-teal-300 underline cursor-pointer"
+                        >
+                          Turn on inflation
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
               )
             )}
@@ -1142,13 +1204,14 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                     <input
                       type="checkbox"
                       checked={!!context.adjustForInflation}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        setInflationOptedOut(!e.target.checked);
                         onChange({
                           ...context,
                           adjustForInflation: e.target.checked,
                           inflationRatePercent: context.inflationRatePercent ?? 6,
-                        })
-                      }
+                        });
+                      }}
                       className="w-5 h-5 rounded accent-amber-600 cursor-pointer shrink-0"
                     />
                     <span>Adjust for rising prices (Inflation)</span>

@@ -55,30 +55,34 @@ describe('Header, Footer & ScoreBreakdownModal', () => {
     expect(onOpenRates).toHaveBeenCalledTimes(1);
   });
 
-  it('WelcomeScreen renders value proposition and fires both starter paths', async () => {
+  it('WelcomeScreen renders value proposition and fires all starter paths', async () => {
     const user = userEvent.setup();
     const onStartWithGoal = vi.fn();
     const onStartWithSurplus = vi.fn();
+    const onStartSenior = vi.fn();
 
     render(
       <WelcomeScreen
         onStartWithGoal={onStartWithGoal}
         onStartWithSurplus={onStartWithSurplus}
+        onStartSenior={onStartSenior}
       />
     );
 
     expect(screen.getByText(/Stop guessing between Bank FDs, PPF/i)).toBeInTheDocument();
     expect(screen.getByText('Safe-First Split')).toBeInTheDocument();
     expect(
-      screen.getByText(/100% Private — Your Financial Details Never Leave Your Browser/i)
+      screen.getByText(/100% Private — Everything Stays in Your Browser/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/Zero personal info collected:/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /I Have a Specific Goal/i }));
     expect(onStartWithGoal).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole('button', { name: /I Just Have Spare Money/i }));
     expect(onStartWithSurplus).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: /Start Senior Safe Plan/i }));
+    expect(onStartSenior).toHaveBeenCalledTimes(1);
   });
 
   it('Header hides Portfolio Ledger tab when tracker feature flag is false', () => {
@@ -147,6 +151,8 @@ describe('ResultsView interactive ranked selection & allocation display', () => 
     );
 
     expect(screen.getAllByText('₹10,000').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Safe & On Track:/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/How much can you comfortably save monthly\?/i)).toBeInTheDocument();
     expect(screen.getByText('Custom Split')).toBeInTheDocument();
     expect(screen.getByText('Excluded · ₹0')).toBeInTheDocument();
 

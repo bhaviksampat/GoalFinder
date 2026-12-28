@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using GoalFinder.Domain.Entities;
 using GoalFinder.Domain.Enums;
+using GoalFinder.Infrastructure.Data;
 using GoalFinder.Infrastructure.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -61,7 +62,7 @@ public class LiveMarketDataServiceTests
 
         Assert.Equal(18, result.LiveCount);
         Assert.Equal(0, result.FailedLiveCount);
-        Assert.Equal(15, result.DefaultFallbackCount);
+        Assert.Equal(InstrumentCatalog.Instruments.Count - 18, result.DefaultFallbackCount);
 
         var nifty50 = result.Rates.First(r => r.InstrumentId == InstrumentId.IndexFund_Nifty50);
         Assert.Equal("Live", nifty50.Origin);
@@ -89,7 +90,7 @@ public class LiveMarketDataServiceTests
 
         Assert.Equal(0, result.LiveCount);
         Assert.Equal(18, result.FailedLiveCount);
-        Assert.Equal(33, result.DefaultFallbackCount);
+        Assert.Equal(InstrumentCatalog.Instruments.Count, result.DefaultFallbackCount);
         Assert.All(result.Rates, r => Assert.Equal("Default", r.Origin));
 
         var nifty50 = result.Rates.First(r => r.InstrumentId == InstrumentId.IndexFund_Nifty50);

@@ -180,6 +180,8 @@ public class JsonRateRepository : IRateRepository
             [InstrumentId.GoldMutualFund] = new EffectiveRate { InstrumentId = InstrumentId.GoldMutualFund, RatePercent = 8.8m, QuarterTag = "Jul–Sep 2026", Source = "Gold FoF" },
             [InstrumentId.REITs_InvITs] = new EffectiveRate { InstrumentId = InstrumentId.REITs_InvITs, RatePercent = 8.0m, QuarterTag = "Jul–Sep 2026", Source = "Yield + Growth" },
             [InstrumentId.GSecs_RetailDirect] = new EffectiveRate { InstrumentId = InstrumentId.GSecs_RetailDirect, RatePercent = 7.15m, QuarterTag = "Jul–Sep 2026", Source = "RBI Benchmark" },
+            [InstrumentId.RBI_FloatingRateBond] = new EffectiveRate { InstrumentId = InstrumentId.RBI_FloatingRateBond, RatePercent = 8.05m, QuarterTag = "Jul–Sep 2026", Source = "RBI FRSB Circular (NSC + 0.35%)" },
+            [InstrumentId.NPS_Tier1_80CCD2] = new EffectiveRate { InstrumentId = InstrumentId.NPS_Tier1_80CCD2, RatePercent = 10.0m, QuarterTag = "Jul–Sep 2026", Source = "PFRDA Moderate Lifecycle CAGR" },
             [InstrumentId.GeneralMutualFund] = new EffectiveRate { InstrumentId = InstrumentId.GeneralMutualFund, RatePercent = 7.5m, QuarterTag = "Jul–Sep 2026", Source = "General MF Portfolio 7–8% XIRR" },
             [InstrumentId.PhysicalGold] = new EffectiveRate { InstrumentId = InstrumentId.PhysicalGold, RatePercent = 9.0m, QuarterTag = "Jul–Sep 2026", Source = "Physical Gold CAGR Benchmark" }
         };

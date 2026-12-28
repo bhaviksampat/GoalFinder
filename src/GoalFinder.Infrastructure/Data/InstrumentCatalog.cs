@@ -130,6 +130,35 @@ public static class InstrumentCatalog
             taxNotes: "Semi-annual coupons taxed at slab rate. No TDS deducted by RBI.",
             liquidityNotes: "Can be sold on NDS-OM secondary market platform via RBI Retail Direct."
         ),
+        new Instrument(
+            id: InstrumentId.RBI_FloatingRateBond,
+            name: "RBI Floating Rate Savings Bond (7-Yr FRSB)",
+            category: InstrumentCategory.GovernmentSavings,
+            riskTier: RiskTier.Tier0_Guaranteed,
+            lockInMonths: 84,
+            isSection80CEligible: false,
+            maxMonthlyInvestment: null,
+            minMonthlyInvestment: 1000m,
+            description: "Sovereign RBI bond paying NSC rate + 0.35% spread with zero maximum investment cap.",
+            taxNotes: "Semi-annual interest payout is taxed at slab rate.",
+            liquidityNotes: "7-year tenure; early exit allowed after 4–6 years for senior citizens aged 60+.",
+            partialWithdrawalMonths: 60
+        ),
+        new Instrument(
+            id: InstrumentId.NPS_Tier1_80CCD2,
+            name: "Corporate NPS Tier-I (Sec 80CCD(2))",
+            category: InstrumentCategory.HybridFunds,
+            riskTier: RiskTier.Tier2_Moderate,
+            lockInMonths: 120,
+            isSection80CEligible: false,
+            maxMonthlyInvestment: null,
+            minMonthlyInvestment: 1000m,
+            description: "Employer-contributed retirement pension tier balancing equity and sovereign/corporate debt.",
+            taxNotes: "Employer contribution up to 14% of Basic is tax-exempt even in the New Tax Regime (10% in Old Regime); 60% maturity lump sum tax-free.",
+            liquidityNotes: "Lock-in till age 60 with partial withdrawal up to 25% of own contribution after 3 years for specified goals.",
+            partialWithdrawalMonths: 36,
+            requiresSalaried: true
+        ),
 
         // ----------------------- 2. Bank Deposits -----------------------
         new Instrument(

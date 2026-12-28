@@ -28,8 +28,8 @@ import { AlertTriangle, Sparkles, Download, RefreshCw, ArrowLeft, ArrowRight, Ch
 const initialContext: GoalContext = {
   goalType: 'ChildEducationMarriage',
   targetAmount: 2500000,
-  adjustForInflation: false,
-  inflationRatePercent: 6,
+  adjustForInflation: true,
+  inflationRatePercent: 9,
   horizonMonths: 144, // 12 years
   riskMode: 'SafePlusGrowth',
   taxRegime: 'Old',
@@ -219,6 +219,27 @@ export const App: React.FC = () => {
                     : 15000,
                 horizonMonths: months,
                 riskMode: nextRisk,
+                desiredEquityPercent: undefined,
+                selectedInstrumentIds: undefined,
+              };
+              setHasInteracted(true);
+              setContext(nextCtx);
+              handleCompute(nextCtx);
+              setWizardStep(2);
+            }}
+            onStartSenior={() => {
+              const nextCtx: GoalContext = {
+                ...context,
+                hasNoSpecificGoal: false,
+                goalType: 'MediumGoal',
+                investmentType: 'LumpSum',
+                lumpSumAmount: 1500000,
+                targetAmount: 1500000,
+                adjustForInflation: false,
+                horizonMonths: 60,
+                riskMode: 'Safe',
+                isSeniorCitizen: true,
+                isSalaried: false,
                 desiredEquityPercent: undefined,
                 selectedInstrumentIds: undefined,
               };

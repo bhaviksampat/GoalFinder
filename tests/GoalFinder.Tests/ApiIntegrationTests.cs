@@ -455,4 +455,40 @@ public class ApiIntegrationTests : IClassFixture<GoalFinderApiFactory>
             .First(x => x.GetProperty("instrumentId").GetString() == "PPF");
         Assert.NotEqual(11.5m, serverPpf.GetProperty("ratePercent").GetDecimal());
     }
+
+    [Fact]
+    public async Task BreakAdvisor_WithInlineBrowserHoldings_AnalyzesStatelesslyWithoutPersisting()
+    {
+        var req = new BreakAdvisorRequestDto
+        {
+            AmountNeeded = 120000m,
+            Holdings = new List<CreateInvestmentDto>
+            {
+                new()
+                {
+                    UserName = "StatelessBrowserUser",
+                    InstrumentType = InstrumentId.LiquidFund,
+                    Platform = "Direct AMC",
+                    InvestedAmount = 200000m,
+                    StartDate = DateTime.UtcNow.AddMonths(-6),
+                    GoalTag = GoalType.EmergencyFund,
+                    Status = InvestmentStatus.Active
+                }
+            }
+        };
+
+        var res = await _client.PostAsJsonAsync("/api/investments/break-advisor", req, JsonOptions);
+        res.EnsureSuccessStatusCode();
+        var plan = await res.Content.ReadFromJsonAsync<BreakAdvisorResponseDto>(JsonOptions);
+        Assert.NotNull(plan);
+        Assert.Single(plan!.RankedHoldings);
+        Assert.Equal("StatelessBrowserUser", plan.RankedHoldings[0].Investment.UserName);
+        Assert.Equal(0m, plan.ShortfallAmount);
+
+        // Verify nothing was saved to server repository
+        var stored = await _client.GetFromJsonAsync<List<InvestmentResponseDto>>(
+            "/api/investments?user=StatelessBrowserUser", JsonOptions);
+        Assert.NotNull(stored);
+        Assert.Empty(stored!);
+    }
 }

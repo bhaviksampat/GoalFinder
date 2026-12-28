@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { InstrumentRecommendation, RecommendationResult } from '../types';
 import { formatINR, formatLakhsCrores, monthsToYearsLabel } from '../utils/formatters';
 import { AllocationChart } from './AllocationChart';
@@ -27,6 +27,52 @@ interface ResultsViewProps {
   compact?: boolean;
 }
 
+function calculateStepUpStartingSip(
+  netTarget: number,
+  annualRatePercent: number,
+  horizonMonths: number,
+  stepUpPercent = 10
+): number {
+  if (netTarget <= 0 || horizonMonths <= 12) return 0;
+  const r = Math.max(0, annualRatePercent) / 100 / 12;
+  const g = stepUpPercent / 100;
+
+  const evalFv = (year1Sip: number) => {
+    let total = 0;
+    for (let m = 0; m < horizonMonths; m++) {
+      const year = Math.floor(m / 12);
+      const installment = year1Sip * Math.pow(1 + g, year);
+      const remMonths = horizonMonths - m;
+      total += installment * Math.pow(1 + r, remMonths);
+    }
+    return total;
+  };
+
+  let low = 0;
+  let high = netTarget;
+  for (let i = 0; i < 40; i++) {
+    const mid = (low + high) / 2;
+    if (evalFv(mid) >= netTarget) high = mid;
+    else low = mid;
+  }
+  return Math.round(high / 100) * 100;
+}
+
+function calculateMonthsAtMonthlySip(
+  netTarget: number,
+  annualRatePercent: number,
+  monthlySip: number
+): number {
+  if (netTarget <= 0 || monthlySip <= 0) return 0;
+  const r = Math.max(0, annualRatePercent) / 100 / 12;
+  if (r <= 0.00001) {
+    return Math.ceil(netTarget / monthlySip);
+  }
+  // FV = P * [((1 + r)^n - 1) / r] * (1 + r)
+  const inside = (netTarget * r) / (monthlySip * (1 + r)) + 1;
+  return Math.max(1, Math.ceil(Math.log(inside) / Math.log(1 + r)));
+}
+
 export const ResultsView: React.FC<ResultsViewProps> = ({
   result,
   onSelectInstrument,
@@ -50,6 +96,30 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
     recommendations,
     ratesQuarterTag,
   } = result;
+
+  const [affordableSip, setAffordableSip] = useState<number>(requiredMonthlySip);
+
+  useEffect(() => {
+    setAffordableSip(requiredMonthlySip);
+  }, [requiredMonthlySip, targetAmount, horizonMonths]);
+
+  const stepUpStartingSip =
+    !result.isSurplusFirstMode && requiredMonthlySip >= 2000 && horizonMonths >= 24
+      ? calculateStepUpStartingSip(result.netTargetAmount, blendedPostTaxReturn, horizonMonths, 10)
+      : 0;
+  const showStepUpHint = stepUpStartingSip > 0 && stepUpStartingSip < requiredMonthlySip * 0.92;
+
+  const sliderMinSip = Math.max(1000, Math.round((requiredMonthlySip * 0.25) / 500) * 500);
+  const sliderMaxSip = Math.max(sliderMinSip + 1000, Math.round((requiredMonthlySip * 1.25) / 500) * 500);
+  const clampedAffordableSip = Math.min(Math.max(affordableSip || sliderMinSip, sliderMinSip), sliderMaxSip);
+  const revisedMonths =
+    clampedAffordableSip > 0 && result.netTargetAmount > 0
+      ? calculateMonthsAtMonthlySip(result.netTargetAmount, blendedPostTaxReturn, clampedAffordableSip)
+      : horizonMonths;
+
+  const hasBankDeposits = recommendations.some(
+    (r) => r.instrument.category === 'BankDeposits'
+  );
 
   const isLumpSumOnly = result.investmentType === 'LumpSum' || result.goal?.investmentType === 'LumpSum';
   const isBoth = result.investmentType === 'Both' || result.goal?.investmentType === 'Both';
@@ -108,6 +178,19 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
   return (
     <div className="space-y-6 animate-fadeIn">
+      {/* Calm 1-Line Verdict Banner (Goal Mode) */}
+      {!result.isSurplusFirstMode && (
+        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-2xl px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-emerald-950 dark:text-emerald-100">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+          <span>
+            <strong>Safe &amp; On Track:</strong>{' '}
+            {horizonMonths < 36
+              ? 'Timeline is under 3 years — kept 100% in principal-safe options so market drops cannot hurt your goal.'
+              : `Your mix matches your ${monthsToYearsLabel(horizonMonths)} timeline cleanly without unnecessary risk.`}
+          </span>
+        </div>
+      )}
+
       {/* Advisory Banner for No-Goal Surplus Mode */}
       {result.isSurplusFirstMode && result.advisoryNote && (
         <div className="bg-teal-50 dark:bg-teal-950/50 border border-teal-300 dark:border-teal-700 rounded-2xl p-4 sm:p-5 flex items-start gap-3 text-sm sm:text-base text-slate-900 dark:text-teal-100">
@@ -361,6 +444,55 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         </div>
       </div>
 
+      {/* 10% Step-Up Starter Tip + Interactive Monthly Affordability Slider */}
+      {!isLumpSumOnly && !result.isSurplusFirstMode && requiredMonthlySip >= 2000 && result.netTargetAmount > 0 && (
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
+          {showStepUpHint && (
+            <div className="p-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-slate-100 text-xs sm:text-sm flex items-start gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>
+                <strong>Prefer starting smaller?</strong> Start at{' '}
+                <strong className="text-emerald-300">{formatINR(stepUpStartingSip)}/mo</strong> this year and raise your monthly saving by 10% each April as your income grows.
+              </span>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="affordability-sip-slider" className="text-sm font-bold text-slate-900 dark:text-white">
+                How much can you comfortably save monthly?
+              </label>
+              <span className="text-base sm:text-lg font-extrabold text-teal-700 dark:text-teal-300">
+                {formatINR(clampedAffordableSip)} /mo
+              </span>
+            </div>
+            <input
+              id="affordability-sip-slider"
+              type="range"
+              min={sliderMinSip}
+              max={sliderMaxSip}
+              step={500}
+              value={clampedAffordableSip}
+              onChange={(e) => setAffordableSip(parseInt(e.target.value, 10))}
+              className="w-full accent-teal-600 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer"
+            />
+            <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <span>{formatINR(sliderMinSip)}</span>
+              <span>Plan: {formatINR(requiredMonthlySip)}/mo</span>
+              <span>{formatINR(sliderMaxSip)}</span>
+            </div>
+            {Math.abs(clampedAffordableSip - requiredMonthlySip) >= 500 && (
+              <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-xs sm:text-sm text-teal-950 dark:text-teal-100">
+                At <strong>{formatINR(clampedAffordableSip)}/month</strong>, you still reach your{' '}
+                <strong>{formatLakhsCrores(targetAmount)}</strong> goal in{' '}
+                <strong>{monthsToYearsLabel(revisedMonths)}</strong> (instead of{' '}
+                {monthsToYearsLabel(horizonMonths)}) — without taking extra risk!
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 2. Allocation Visual Chart */}
       <AllocationChart
         recommendations={recommendations}
@@ -573,6 +705,13 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                               <Sparkles className="w-3.5 h-3.5" /> Growth Fund
                             </span>
                           )}
+
+                          {/* Lock-In Guardrail Pill */}
+                          {rec.instrument.lockInMonths > horizonMonths && (
+                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+                              {(rec.instrument.lockInMonths / 12).toFixed(0)}Y lock-in (&gt; goal)
+                            </span>
+                          )}
                         </div>
 
                         <p className="text-sm text-slate-700 dark:text-slate-300 m-0 pt-0.5">
@@ -741,6 +880,22 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           </div>
         );
       })()}
+
+      {/* Calm De-Risking & Bank FD Safety Habit Note */}
+      {((totalEquityPercent > 0 && horizonMonths >= 36) || hasBankDeposits) && (
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-xs sm:text-sm text-amber-950 dark:text-amber-100 flex items-start gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+          <span>
+            <strong>Smart Safety Habit:</strong>{' '}
+            {totalEquityPercent > 0 && horizonMonths >= 36
+              ? '2 years before your target date, shift stock fund gains into a safe Liquid Fund so a sudden market drop cannot delay your goal. '
+              : ''}
+            {hasBankDeposits
+              ? 'Keep Bank FDs/RDs within ₹5 Lakhs per bank for full DICGC deposit insurance cover.'
+              : ''}
+          </span>
+        </div>
+      )}
     </div>
   );
 };

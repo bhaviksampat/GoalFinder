@@ -129,6 +129,20 @@ public class DomainAndCatalogTests
     }
 
     [Fact]
+    public void TaxCalculator_Nps80Ccd2AndRbiFrsb_ComputeExpectedPostTaxReturns()
+    {
+        var frsb = InstrumentCatalog.Instruments.First(i => i.Id == InstrumentId.RBI_FloatingRateBond);
+        var frsbRate = new EffectiveRate { InstrumentId = InstrumentId.RBI_FloatingRateBond, RatePercent = 8.05m };
+        decimal frsbPostTax = _taxCalc.CalculatePostTaxReturn(frsb, frsbRate, TaxRulesCatalog.Rules[InstrumentId.RBI_FloatingRateBond], TaxRegime.New, 20m, 84);
+        Assert.Equal(6.44m, frsbPostTax);
+
+        var nps = InstrumentCatalog.Instruments.First(i => i.Id == InstrumentId.NPS_Tier1_80CCD2);
+        var npsRate = new EffectiveRate { InstrumentId = InstrumentId.NPS_Tier1_80CCD2, RatePercent = 10.0m };
+        decimal npsPostTax = _taxCalc.CalculatePostTaxReturn(nps, npsRate, TaxRulesCatalog.Rules[InstrumentId.NPS_Tier1_80CCD2], TaxRegime.New, 30m, 120);
+        Assert.Equal(10.0m, npsPostTax);
+    }
+
+    [Fact]
     public void CatalogIntegrity_EveryInstrumentHasUniqueIdAndTaxRule_AndPresetsAreConsistent()
     {
         var instruments = InstrumentCatalog.Instruments;

@@ -69,6 +69,8 @@ public enum InstrumentId
     PostOfficeMIS,
     KVP,
     GSecs_RetailDirect,
+    RBI_FloatingRateBond,
+    NPS_Tier1_80CCD2,
 
     // Bank Deposits
     SavingsAccount,

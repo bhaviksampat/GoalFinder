@@ -17,6 +17,8 @@ public static class TaxRulesCatalog
         [InstrumentId.PostOfficeMIS] = new TaxRule { InstrumentId = InstrumentId.PostOfficeMIS, TreatmentType = TaxTreatmentType.SlabRate, Notes = "Monthly interest taxed at slab rate." },
         [InstrumentId.KVP] = new TaxRule { InstrumentId = InstrumentId.KVP, TreatmentType = TaxTreatmentType.SlabRate, Notes = "Taxed at slab rate on accrual/maturity." },
         [InstrumentId.GSecs_RetailDirect] = new TaxRule { InstrumentId = InstrumentId.GSecs_RetailDirect, TreatmentType = TaxTreatmentType.SlabRate, Notes = "Coupon taxed at slab rate." },
+        [InstrumentId.RBI_FloatingRateBond] = new TaxRule { InstrumentId = InstrumentId.RBI_FloatingRateBond, TreatmentType = TaxTreatmentType.SlabRate, HasTds = true, TdsThreshold = 10000m, Notes = "Interest taxed at slab rate; sovereign guaranteed." },
+        [InstrumentId.NPS_Tier1_80CCD2] = new TaxRule { InstrumentId = InstrumentId.NPS_Tier1_80CCD2, TreatmentType = TaxTreatmentType.EEE, Notes = "Sec 80CCD(2) employer deduction up to 14% Basic in New Regime; 60% maturity lump sum tax-free." },
 
         // Bank Deposits
         [InstrumentId.SavingsAccount] = new TaxRule { InstrumentId = InstrumentId.SavingsAccount, TreatmentType = TaxTreatmentType.SlabRate, Notes = "Taxed at slab. Sec 80TTA allows ₹10,000 exemption in Old Regime." },

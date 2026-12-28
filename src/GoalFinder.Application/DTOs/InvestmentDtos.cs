@@ -131,6 +131,7 @@ public class BreakAdvisorRequestDto
 {
     public decimal AmountNeeded { get; set; } = 100000m;
     public string? UserName { get; set; }
+    public List<CreateInvestmentDto>? Holdings { get; set; }
 }
 
 public class BreakAdvisorItemDto
