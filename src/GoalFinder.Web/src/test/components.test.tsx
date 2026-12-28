@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '../context/ThemeContext';
 import { Header } from '../components/Header';
+import { WelcomeScreen } from '../components/WelcomeScreen';
 import { RatesFooter } from '../components/RatesFooter';
 import { ScoreBreakdownModal } from '../components/ScoreBreakdownModal';
 import { ResultsView } from '../components/ResultsView';
@@ -21,10 +22,11 @@ import {
 } from './fixtures';
 
 describe('Header, Footer & ScoreBreakdownModal', () => {
-  it('Header displays live badge, tabs, and invokes callbacks', async () => {
+  it('Header displays live badge, tabs, How It Works button, and invokes callbacks', async () => {
     const user = userEvent.setup();
     const onTabChange = vi.fn();
     const onOpenRates = vi.fn();
+    const onShowWelcome = vi.fn();
 
     render(
       <ThemeProvider>
@@ -34,6 +36,7 @@ describe('Header, Footer & ScoreBreakdownModal', () => {
           activeTab="planner"
           onTabChange={onTabChange}
           onOpenRates={onOpenRates}
+          onShowWelcome={onShowWelcome}
           isTrackerEnabled={true}
         />
       </ThemeProvider>
@@ -42,11 +45,36 @@ describe('Header, Footer & ScoreBreakdownModal', () => {
     expect(screen.getByText('GoalFinder')).toBeInTheDocument();
     expect(screen.getByText('2 Live')).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: /How It Works/i }));
+    expect(onShowWelcome).toHaveBeenCalledTimes(1);
+
     await user.click(screen.getByRole('button', { name: /Portfolio Ledger/i }));
     expect(onTabChange).toHaveBeenCalledWith('tracker');
 
     await user.click(screen.getByTitle(/Inspect & sync live market rates/i));
     expect(onOpenRates).toHaveBeenCalledTimes(1);
+  });
+
+  it('WelcomeScreen renders value proposition and fires both starter paths', async () => {
+    const user = userEvent.setup();
+    const onStartWithGoal = vi.fn();
+    const onStartWithSurplus = vi.fn();
+
+    render(
+      <WelcomeScreen
+        onStartWithGoal={onStartWithGoal}
+        onStartWithSurplus={onStartWithSurplus}
+      />
+    );
+
+    expect(screen.getByText(/Stop guessing between Bank FDs, PPF/i)).toBeInTheDocument();
+    expect(screen.getByText('Safe-First Split')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /I Have a Specific Goal/i }));
+    expect(onStartWithGoal).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: /I Just Have Spare Money/i }));
+    expect(onStartWithSurplus).toHaveBeenCalledTimes(1);
   });
 
   it('Header hides Portfolio Ledger tab when tracker feature flag is false', () => {

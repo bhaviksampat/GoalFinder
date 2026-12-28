@@ -15,6 +15,7 @@ interface HeaderProps {
   activeTab: 'planner' | 'tracker';
   onTabChange: (tab: 'planner' | 'tracker') => void;
   onOpenRates: () => void;
+  onShowWelcome?: () => void;
   isTrackerEnabled?: boolean;
 }
 
@@ -24,6 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onTabChange,
   onOpenRates,
+  onShowWelcome,
   isTrackerEnabled = true,
 }) => {
   const { theme, toggleTheme } = useTheme();
@@ -33,19 +35,29 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         {/* Left: Brand + Primary Navigation */}
         <div className="flex items-center gap-4 sm:gap-6 min-w-0">
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center shadow-md shadow-emerald-500/20">
               <ShieldCheck className="w-5 h-5 text-white" />
             </div>
-            <div className="hidden sm:block">
-              <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white m-0 leading-none">
+            <div>
+              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white m-0 leading-none">
                 GoalFinder
               </h1>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5 leading-none">
+              <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5 leading-none">
                 Safe-First Wealth Planner
               </p>
             </div>
           </div>
+
+          {onShowWelcome && (
+            <button
+              type="button"
+              onClick={onShowWelcome}
+              className="hidden md:inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 border border-teal-200 dark:border-teal-800 cursor-pointer"
+            >
+              How It Works
+            </button>
+          )}
 
           {/* Primary Tab Switcher */}
           <nav
@@ -55,14 +67,14 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => onTabChange('planner')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'planner'
                   ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-xs border border-slate-200/80 dark:border-slate-700'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Goal Planner</span>
+              <span className={isTrackerEnabled ? '' : 'hidden sm:inline'}>Goal Planner</span>
             </button>
 
             {isTrackerEnabled && (

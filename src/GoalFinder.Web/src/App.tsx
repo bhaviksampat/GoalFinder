@@ -13,6 +13,7 @@ import {
   getRecommendations,
 } from './services/api';
 import { Header } from './components/Header';
+import { WelcomeScreen } from './components/WelcomeScreen';
 import { GoalInputForm } from './components/GoalInputForm';
 import { ResultsView } from './components/ResultsView';
 import { ScoreBreakdownModal } from './components/ScoreBreakdownModal';
@@ -52,7 +53,8 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'planner' | 'tracker'>('planner');
   const [isTrackerEnabled, setIsTrackerEnabled] = useState<boolean>(true);
   const [visiblePoolIds, setVisiblePoolIds] = useState<string[]>([]);
-  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
+  const [wizardStep, setWizardStep] = useState<0 | 1 | 2 | 3>(0);
+  const [hasInteracted, setHasInteracted] = useState<boolean>(false);
   const hasMountedRef = useRef<boolean>(false);
 
   const loadRatesAndPresets = async () => {
@@ -171,6 +173,7 @@ export const App: React.FC = () => {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         onOpenRates={() => setShowRatesModal(true)}
+        onShowWelcome={activeTab === 'planner' && wizardStep > 0 ? () => setWizardStep(0) : undefined}
         isTrackerEnabled={isTrackerEnabled}
       />
 
@@ -184,13 +187,87 @@ export const App: React.FC = () => {
 
         {activeTab === 'tracker' && isTrackerEnabled ? (
           <InvestmentTracker rates={ratesData?.rates || []} />
+        ) : wizardStep === 0 ? (
+          <WelcomeScreen
+            onStartWithGoal={() => {
+              const nextCtx: GoalContext = {
+                ...context,
+                hasNoSpecificGoal: false,
+                selectedInstrumentIds: undefined,
+              };
+              setHasInteracted(true);
+              setContext(nextCtx);
+              handleCompute(nextCtx);
+              setWizardStep(1);
+            }}
+            onStartWithSurplus={() => {
+              const months = context.horizonMonths >= 12 ? context.horizonMonths : 36;
+              const nextRisk = !context.hasEmergencyReserve
+                ? 'Safe'
+                : months >= 60
+                ? 'Balanced'
+                : months >= 36
+                ? 'Balanced'
+                : 'Safe';
+              const nextCtx: GoalContext = {
+                ...context,
+                hasNoSpecificGoal: true,
+                monthlySurplusAmount:
+                  context.monthlySurplusAmount && context.monthlySurplusAmount > 0
+                    ? context.monthlySurplusAmount
+                    : 15000,
+                horizonMonths: months,
+                riskMode: nextRisk,
+                desiredEquityPercent: undefined,
+                selectedInstrumentIds: undefined,
+              };
+              setHasInteracted(true);
+              setContext(nextCtx);
+              handleCompute(nextCtx);
+              setWizardStep(2);
+            }}
+          />
         ) : (
-          /* Option 1: Calm Guided 3-Step Story Layout */
+          /* Option B: Welcome Entry + Mobile Slim Progress + Calm 3-Step Story */
           <div className="max-w-4xl mx-auto space-y-6">
-            {/* 3-Step Progress Bar */}
+            {/* Slim Mobile Step Progress (< 640px) */}
+            <nav
+              aria-label="Mobile planning progress"
+              className="sm:hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="px-2 py-0.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold shrink-0">
+                    Step {wizardStep} of 3
+                  </span>
+                  <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                    {wizardStep === 1
+                      ? 'Choose Goal'
+                      : wizardStep === 2
+                      ? 'Amount & Time'
+                      : 'Your Simple Plan'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(0)}
+                  className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline shrink-0 cursor-pointer"
+                >
+                  ← Start
+                </button>
+              </div>
+              <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+                  style={{ width: `${wizardStep === 1 ? 33 : wizardStep === 2 ? 66 : 100}%` }}
+                />
+              </div>
+            </nav>
+
+            {/* Desktop 3-Step Horizontal Stepper (>= 640px) */}
             <nav
               aria-label="Goal planning steps"
-              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+              className="hidden sm:grid sm:grid-cols-3 gap-2.5"
             >
               {[
                 { step: 1 as const, label: '1. Choose Goal', sub: 'What you are saving for' },
@@ -230,17 +307,21 @@ export const App: React.FC = () => {
                 <GoalInputForm
                   presets={presets}
                   context={context}
-                  onChange={(updated) =>
-                    setContext({ ...updated, selectedInstrumentIds: undefined })
-                  }
-                  onSubmit={() => handleCompute(context)}
+                  onChange={(updated) => {
+                    setHasInteracted(true);
+                    setContext({ ...updated, selectedInstrumentIds: undefined });
+                  }}
+                  onSubmit={() => {
+                    setHasInteracted(true);
+                    handleCompute(context);
+                  }}
                   isLoading={isLoading}
                   wizardStep={wizardStep}
                   onStepChange={setWizardStep}
                 />
 
                 {/* Calm Live Estimate Bar so users can jump straight to Step 3 anytime */}
-                {result && (
+                {hasInteracted && result && (
                   <div className="bg-slate-900 dark:bg-slate-900 border border-slate-700 text-white px-5 py-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                     <div className="space-y-0.5">
                       <div className="text-xs uppercase tracking-wider text-emerald-300 font-bold">

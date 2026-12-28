@@ -26,8 +26,8 @@ interface GoalInputFormProps {
   onChange: (updated: GoalContext) => void;
   onSubmit: () => void;
   isLoading: boolean;
-  wizardStep?: 1 | 2 | 3;
-  onStepChange?: (step: 1 | 2 | 3) => void;
+  wizardStep?: 0 | 1 | 2 | 3;
+  onStepChange?: (step: 0 | 1 | 2 | 3) => void;
 }
 
 export const GoalInputForm: React.FC<GoalInputFormProps> = ({
@@ -55,7 +55,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
   const currentPreset = presets.find((p) => p.type === context.goalType) || presets[0];
   const isNoGoal = !!context.hasNoSpecificGoal;
   const hasEmergencyReserve = context.hasEmergencyReserve ?? true;
-  const isEmergency = context.goalType === 'EmergencyFund';
+  const isEmergency = !isNoGoal && context.goalType === 'EmergencyFund';
   const isBalancedAllowed =
     context.horizonMonths >= 36 && !isEmergency && !(isNoGoal && !hasEmergencyReserve);
   const isGrowthAllowed =
@@ -395,9 +395,19 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
 
           {wizardStep === 1 && onStepChange && (
             <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800">
-              <span className="text-sm text-slate-600 dark:text-slate-300">
-                Step 1 of 3 · Next: choose your goal amount &amp; timeline
-              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onStepChange(0)}
+                  className="min-h-11 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Start</span>
+                </button>
+                <span className="text-sm text-slate-600 dark:text-slate-300">
+                  Step 1 of 3 · Next: choose your goal amount &amp; timeline
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => onStepChange(2)}
@@ -423,12 +433,49 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                 How much, when, and how safe?
               </h2>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-1 m-0">
-                Answer these 3 simple questions for your{' '}
-                <strong className="text-slate-900 dark:text-white">
-                  {currentPreset?.title || context.goalType}
-                </strong>{' '}
-                plan.
+                {isNoGoal ? (
+                  <>
+                    Tell us how much spare money you can invest and when you might need it for your{' '}
+                    <strong className="text-teal-700 dark:text-teal-300">Surplus-First Wealth Plan</strong>.
+                  </>
+                ) : (
+                  <>
+                    Answer these 3 simple questions for your{' '}
+                    <strong className="text-slate-900 dark:text-white">
+                      {currentPreset?.title || context.goalType}
+                    </strong>{' '}
+                    plan.
+                  </>
+                )}
               </p>
+            </div>
+          )}
+
+          {isNoGoal && wizardStep === 2 && (
+            <div className="p-4 rounded-2xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-300 dark:border-teal-800 flex items-start gap-3">
+              <input
+                type="checkbox"
+                id="emergencyReserveCheck"
+                checked={hasEmergencyReserve}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  onChange({
+                    ...context,
+                    hasEmergencyReserve: checked,
+                    riskMode: !checked ? 'Safe' : context.riskMode,
+                    desiredEquityPercent: !checked ? 0 : context.desiredEquityPercent,
+                  });
+                }}
+                className="mt-1 h-5 w-5 rounded accent-teal-600 cursor-pointer shrink-0"
+              />
+              <label htmlFor="emergencyReserveCheck" className="text-sm sm:text-base text-slate-900 dark:text-slate-100 cursor-pointer">
+                <strong className="block">I already have 6 months of emergency expenses saved</strong>
+                <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                  {hasEmergencyReserve
+                    ? 'Great — unlocks flexible growth or balanced wealth options based on your timeline.'
+                    : 'No problem — we will keep 100% of this surplus in zero-lock-in, market-safe options first.'}
+                </span>
+              </label>
             </div>
           )}
 
@@ -524,6 +571,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                   <input
                     id="lumpsum-input"
                     type="number"
+                    inputMode="numeric"
                     min={10000}
                     step={10000}
                     value={context.lumpSumAmount || ''}
@@ -584,6 +632,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                     <input
                       id="both-lumpsum"
                       type="number"
+                      inputMode="numeric"
                       min={10000}
                       step={10000}
                       value={context.lumpSumAmount || ''}
@@ -629,6 +678,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                     <input
                       id="both-target"
                       type="number"
+                      inputMode="numeric"
                       min={1000}
                       step={isNoGoal ? 1000 : 10000}
                       value={(isNoGoal ? context.monthlySurplusAmount : context.targetAmount) || ''}
@@ -670,6 +720,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                     <input
                       id="monthly-surplus-input"
                       type="number"
+                      inputMode="numeric"
                       min={1000}
                       step={1000}
                       value={context.monthlySurplusAmount || ''}
@@ -733,6 +784,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                   <input
                     id="target-amount-input"
                     type="number"
+                    inputMode="numeric"
                     min={10000}
                     step={10000}
                     value={context.targetAmount || ''}
@@ -1217,6 +1269,7 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
                       <input
                         id="existing-savings-input"
                         type="number"
+                        inputMode="numeric"
                         min={0}
                         step={25000}
                         value={context.currentSavings || ''}
@@ -1263,11 +1316,11 @@ export const GoalInputForm: React.FC<GoalInputFormProps> = ({
             {wizardStep === 2 && onStepChange ? (
               <button
                 type="button"
-                onClick={() => onStepChange(1)}
+                onClick={() => onStepChange(isNoGoal ? 0 : 1)}
                 className="min-h-12 px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-semibold text-base flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Back to Goal</span>
+                <span>{isNoGoal ? 'Back to Start' : 'Back to Goal'}</span>
               </button>
             ) : (
               <span />

@@ -86,10 +86,19 @@ describe('App full frontend integration flows', () => {
       </ThemeProvider>
     );
 
-    // 1. Initial boot renders Step 1 ("What are you saving for?") + Live Estimate Ready + 2 Live header badge
+    // 1. Initial boot renders WelcomeScreen (suppressing premature Live Estimate Ready) + 2 Live header badge
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /I Have a Specific Goal/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /I Just Have Spare Money/i })).toBeInTheDocument();
+      expect(screen.getByText('2 Live')).toBeInTheDocument();
+      expect(screen.queryByText('Live Estimate Ready')).not.toBeInTheDocument();
+    });
+
+    // Click "I Have a Specific Goal" to enter Step 1
+    await user.click(screen.getByRole('button', { name: /I Have a Specific Goal/i }));
     await waitFor(() => {
       expect(screen.getByText('What are you saving for?')).toBeInTheDocument();
-      expect(screen.getByText('2 Live')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /How It Works/i })).toBeInTheDocument();
       expect(screen.getByText('Live Estimate Ready')).toBeInTheDocument();
     });
 
@@ -139,5 +148,51 @@ describe('App full frontend integration flows', () => {
     await waitFor(() => {
       expect(screen.getByText(/Redeem HDFC Bank FD first/i)).toBeInTheDocument();
     });
+  });
+
+  it('navigates directly to Spare Money surplus flow with emergency reserve guardrail from WelcomeScreen', async () => {
+    const user = userEvent.setup();
+    const recPayloads: Array<{ hasNoSpecificGoal?: boolean; monthlySurplusAmount?: number }> = [];
+
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/goals/presets') {
+        return { ok: true, json: async () => mockPresets };
+      }
+      if (url === '/api/rates') {
+        return { ok: true, json: async () => mockRatesResponse };
+      }
+      if (url === '/api/features') {
+        return { ok: true, json: async () => ({ enablePortfolioTracker: true }) };
+      }
+      if (url === '/api/recommendations') {
+        recPayloads.push(JSON.parse((init?.body as string) || '{}'));
+        return { ok: true, json: async () => mockRecommendationResult };
+      }
+      return { ok: false, statusText: 'Not found', text: async () => '' };
+    });
+
+    render(
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /I Just Have Spare Money/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /I Just Have Spare Money/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/How much spare money can you invest each month\?/i)).toBeInTheDocument();
+      expect(screen.getByText('I already have 6 months of emergency expenses saved')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Back to Start/i })).toBeInTheDocument();
+    });
+
+    expect(recPayloads.some((p) => p.hasNoSpecificGoal === true)).toBe(true);
+
+    // Returning via Back to Start goes cleanly back to WelcomeScreen
+    await user.click(screen.getByRole('button', { name: /Back to Start/i }));
+    expect(screen.getByRole('button', { name: /I Have a Specific Goal/i })).toBeInTheDocument();
   });
 });
